@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""校验应用备案信息、关于链接加粗、版本单一来源与 APK 签名的回归检查。
+
+覆盖：
+  * version.properties 定义有效的 VERSION_CODE / VERSION_NAME，以及按当前版本名构建的发布 APK；
+  * APK 使用最新的 LAPPCERT 证书签名；
+  * “设置 -> 其他”中新增的“应用备案信息”行位于“隐私协议”上方，点击后打开内容为“应用正在备案中。”的对话框；
+  * 关于对话框中的链接（GPLv3、组件列表、网站 URL）加粗，让用户能看出它们可以点击。
+
+构建完成后在项目根目录运行：
+    python3 tools/verify_app_info.py
+"""
+
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from verify_common import badging_matches_version, current_apk, read_version
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src" / "cn" / "net" / "limitless"
+SETTINGS = SRC / "SettingsActivity.java"
+ABOUT = SRC / "AboutDialog.java"
+BUILD = ROOT / "build.sh"
+STRINGS = ROOT / "res" / "values" / "strings.xml"
+SETTINGS_LAYOUT = ROOT / "res" / "layout" / "activity_settings.xml"
+LAPPCERT_SHA256 = (
+    "892d6ac9164e7692be0d78b77efaf90f3a7946888bfe09c9fdca2284cf0eea9d"
+)
+
+CHECKS = []
+
+
+def check(name, condition, detail=""):
+    CHECKS.append((name, bool(condition), detail))
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def string_value(name):
+    text = read(STRINGS)
+    match = re.search(r'<string name="%s">(.*?)</string>' % re.escape(name),
+                      text, re.S)
+    return match.group(1) if match else None
+
+
+def main():
+    version_code, version_name = read_version(ROOT)
+    build_sh = read(BUILD)
+    settings_java = read(SETTINGS)
+    about_java = read(ABOUT)
+    settings_layout = read(SETTINGS_LAYOUT)
+
+    # --- 版本与签名密钥 --------------------------------------------------
+    check("version.properties defines numeric VERSION_CODE and VERSION_NAME",
+          version_code is not None and version_name is not None,
+          "code=%r name=%r" % (version_code, version_name))
+    check("build.sh defaults to the newest LAPPCERT keystore",
+          "signing/lapp-cert/lapp.pfx" in build_sh
+          and 'KS_ALIAS="${KS_ALIAS:-1}"' in build_sh
+          and "signing/lapp-cert/keystore-password.txt" in build_sh)
+
+    # --- 设置 -> 其他 -> 应用备案信息 ------------------------------------
+    check("new strings define the filing row and pending message",
+          string_value("settings_app_filing") == "应用备案信息"
+          and string_value("settings_app_filing_pending") == "应用正在备案中。")
+    other = settings_layout.find('android:text="@string/settings_section_other"')
+    row = settings_layout.find('android:id="@+id/settings_app_filing_row"')
+    privacy = settings_layout.find('android:id="@+id/settings_privacy_row"')
+    about_row = settings_layout.find('android:id="@+id/settings_about_row"')
+    check("filing row is placed above privacy in the Other section",
+          other >= 0 and row > other and privacy > row and about_row > privacy
+          and 'android:text="@string/settings_app_filing"' in settings_layout)
+    check("filing row opens a TAP-haptic dialog with the pending message",
+          "R.id.settings_app_filing_row" in settings_java
+          and "showAppFilingDialog();" in settings_java
+          and "setTitle(R.string.settings_app_filing)" in settings_java
+          and "setMessage(R.string.settings_app_filing_pending)"
+          in settings_java
+          and "R.string.about_close" in settings_java)
+
+    # --- 关于对话框链接加粗 ----------------------------------------------
+    check("About dialog bolds every clickable link",
+          "import android.graphics.Typeface;" in about_java
+          and "import android.text.style.StyleSpan;" in about_java
+          and "new StyleSpan(Typeface.BOLD)" in about_java
+          and about_java.count("appendLink(content,") == 3
+          and "R.string.license_gpl3_title" in about_java
+          and "R.string.about_components_title" in about_java
+          and "R.string.app_url" in about_java)
+
+    # --- 构建并签名的 APK ------------------------------------------------
+    apk = current_apk(ROOT, version_name or "")
+    if shutil.which("aapt2") and apk.exists():
+        result = subprocess.run(
+            ["aapt2", "dump", "badging", str(apk)],
+            cwd=str(ROOT), capture_output=True, text=True)
+        badging = result.stdout
+        check("APK reports the version from version.properties",
+              result.returncode == 0
+              and badging_matches_version(badging, version_code, version_name),
+              badging[:300])
+    else:
+        check("APK reports the version from version.properties", False,
+              "aapt2 or APK missing")
+
+    if shutil.which("apksigner") and apk.exists():
+        result = subprocess.run(
+            ["apksigner", "verify", "--verbose", "--print-certs", str(apk)],
+            cwd=str(ROOT), capture_output=True, text=True)
+        output = result.stdout + result.stderr
+        check("APK is signed with v2/v3 by LAPPCERT",
+              result.returncode == 0
+              and "Verified using v2 scheme (APK Signature Scheme v2): true"
+              in output
+              and "Verified using v3 scheme (APK Signature Scheme v3): true"
+              in output
+              and LAPPCERT_SHA256 in output,
+              output[-300:])
+    else:
+        check("APK is signed with v2/v3 by LAPPCERT", False,
+              "apksigner or APK missing")
+
+    failed = 0
+    for name, ok, detail in CHECKS:
+        print(("PASS  " if ok else "FAIL  ") + name
+              + ((" — " + detail) if (detail and not ok) else ""))
+        if not ok:
+            failed += 1
+    print()
+    print("%d/%d PASS" % (len(CHECKS) - failed, len(CHECKS)))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

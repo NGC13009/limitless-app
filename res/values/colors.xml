@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_bg">#EFEFEF</color>
+    <color name="icon_bg">#EFEFEF</color>
+    <color name="ink">#1E1E1E</color>
+    <color name="ink_soft">#666666</color>
+    <color name="accent">#1E1E1E</color>
+    <color name="white">#FFFFFF</color>
+    <color name="ink_light">#F7F7F7</color>
+
+    <color name="fab_ripple">#331E1E1E</color>
+    <color name="button_ripple">#261E1E1E</color>
+    <color name="button_dark_bg">#1E1E1E</color>
+    <color name="button_dark_text">#EFEFEF</color>
+    <color name="button_dark_border">#CCCCCC</color>
+    <color name="drawer_scrim">#24000000</color>
+    <color name="drawer_divider">#1F1E1E1E</color>
+    <color name="card_bg">#F9F9F9</color>
+    <color name="preview_bg">#E5E5E5</color>
+    <color name="dialog_bg">#FAFAFA</color>
+</resources>

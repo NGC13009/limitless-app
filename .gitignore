@@ -1,0 +1,43 @@
+# 构建产物
+/build/
+/dist/
+/scratch/
+*.log
+*.apk
+*.aab
+*.idsig
+
+# 发布包（由源码重新打包生成）
+/Limitless-source-*.zip
+
+# 签名密钥与密码：绝不入库
+/signing/
+/Limitless-signing.zip
+/Limitless-signing-*.zip
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
+
+# 本机 Android 构建工具链（体积大，可由系统包/官方构建工具重建；仅校验清单 sdk/README.md 入库）
+/sdk/**
+!/sdk/README.md
+
+# 临时目录
+/.temp/
+*.tmp
+*.swp
+*.swo
+*~
+
+# 操作系统 / 编辑器临时文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python 字节码缓存
+__pycache__/
+*.pyc
