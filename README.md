@@ -11,6 +11,7 @@ Limitless APP 是 [limitless.net.cn](https://limitless.net.cn/) 的轻量 Androi
 ## 功能特性
 
 - 🎨 统一的设计风格和原语
+- 📱 适配全面屏画幅，没有白边，充分利用屏幕
 - ✨ 流畅丝滑的开屏动画
 - 📳 充分利用线性振动马达的舒适触感反馈
 - 🗂️ 便捷的左侧侧栏菜单
