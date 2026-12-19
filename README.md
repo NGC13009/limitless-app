@@ -48,6 +48,8 @@ Android 8.0（API 26）及以上。
 
 ## 详细功能介绍
 
+![screenshot](preview/screenshot.jpg)
+
 ### 浏览
 
 - 主界面 WebView 加载 `limitless.net.cn` 及其子域，站内 `http://` 自动升级为 `https://`。
