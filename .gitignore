@@ -11,7 +11,7 @@
 /Limitless-source-*.zip
 
 # 签名密钥与密码：绝不入库
-/signing/
+/signing/**
 /Limitless-signing.zip
 /Limitless-signing-*.zip
 *.p12
@@ -41,3 +41,7 @@ Thumbs.db
 # Python 字节码缓存
 __pycache__/
 *.pyc
+
+# 证书相关说明
+!signing/README-signing.txt
+!signing/apk_cert_info.txt
