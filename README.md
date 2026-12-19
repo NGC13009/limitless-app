@@ -6,7 +6,7 @@ Limitless APP 是 [limitless.net.cn](https://limitless.net.cn/) 的轻量 Androi
 
 <a href="http://limitless.net.cn/wyb/get_lapp/lapp.html" class='card-link'>获取 limitless APP 的 apk</a>
 
-![title](preview\icon-preview.png)
+![title](preview/icon-preview.png)
 
 ## 功能特性
 
@@ -75,11 +75,11 @@ Android 8.0（API 26）及以上。
 
 手绘开屏动画依次写出“∞”、手写词和划线，随后进入加载态（∞ 移到屏幕中心旋转），页面就绪或超时后淡出。
 
-![fenjing](preview\splash-storyboard.png)
+![fenjing](preview/splash-storyboard.png)
 
 为保证动画流畅，首屏页面在开屏动画结束后才开始加载（串行加载）；关闭“开屏动画”后直接进入网页或隐私提示，不经过加载态。
 
-![gif](preview\splash.gif)
+![gif](preview/splash.gif)
 
 动画时钟在切后台或暂停时冻结，掉帧时限制单帧进度步长，避免笔画突跳。
 
