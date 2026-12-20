@@ -3,11 +3,26 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`0.1.0`（versionCode 32）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.1`（versionCode 33）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 268 KB
+
+## 1.0.1 的变化
+
+### 修复网页输入框点击后弹不出输入法
+
+- **现象**：网页里的搜索框等输入控件点击后，手机输入法弹不出来（或刚出现就立即收起），完全无法输入。
+- **根因**：全面屏实现用 `WindowInsets.Type.ime()` 给 `page_layer` 加底部 padding，键盘弹出时改变 WebView 原生尺寸，导致 Chromium 输入连接失效并立即调用 `hideSoftInputFromWindow()` 收起键盘；同时根监听把原始 `systemBars/displayCutout` insets 返回给 WebView，和页面注入的安全区重复叠加。
+- **改动（`MainActivity.java`、`res/layout/activity_main.xml`）**：
+  - 移除 `WindowInsets.Type.ime()` 读取和 `page_layer` 底部 padding，不再在键盘弹出时改变 WebView 原生尺寸。
+  - 根 insets 监听处理完原生布局的 `systemBars | displayCutout` 后，用 `WindowInsets.Builder` 将这两类 insets 置为 `Insets.NONE`（不用 `CONSUMED`）再传给子视图；IME insets 原样保留给 WebView，由 WebView 内核调整可视视口避开键盘。
+  - WebView 显式设置 `android:focusable="true"`、`android:focusableInTouchMode="true"`；保留清单中的 `adjustResize` 以便系统下发 IME insets。
+  - 同步更新 `README.md`、`AGENTS.md` 与 `tools/verify_edge_to_edge.py`。
+- **验证**：`python3 tools/verify_edge_to_edge.py` **76/76 PASS**（新增：主界面不再读取/处理 IME insets、不再 `pageLayer.setPadding`；子视图 insets 清零系统栏/挖孔且不使用 `CONSUMED`；WebView 触摸模式可聚焦）；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **56/56 PASS**；`verify_update.py` **34/34 PASS**；`verify_infinity_order.py` **57/57 PASS**；`verify_splash_pacing.py` 源码检查全 PASS（本机 JDK 17 `javap` 输出缩进与脚本旧格式不同导致字节码项误报，`MainActivity$1`/`$2` 与 accessor 已人工核对未变）。
+- **构建**：`dist/Limitless-1.0.1.apk`（274 360 字节，sha256 `96a6b9a982f6f63e55583af7be02a3fb6d7b73868d78636bdca7a6105dc8a0d6`）；`aapt2 dump badging` 确认 `cn.net.limitless`、versionCode 33 / versionName 1.0.1、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；`apksigner` v2/v3 通过，证书 SHA-256 `892d6ac9164e7692be0d78b77efaf90f3a7946888bfe09c9fdca2284cf0eea9d`；APK `classes.dex` 与 `build/dex/classes.dex` 一致（sha256 `0ce53d9865872f9391c22092a3d29b940df58c8f42646881795ef9b5504c531e`）；源码包 `Limitless-source-1.0.1.zip` 已生成在仓库根目录。
+- **真机**：由用户自行安装验证；当前环境无 `/sdcard/Download/DSH-Go/` 挂载，产物保存在 `dist/` 与仓库根目录。
 
 ## 0.1.0 的变化
 
@@ -1018,6 +1033,13 @@ signing/                    测试自签密钥
 - 尚未在真机逐项回归：开屏中途按 Home 再返回的暂停/恢复、关闭「开屏动画」、首次启动隐私弹窗与动画的先后时序。这几条按代码路径检查过（播放头暂停/恢复、`whenIntroComplete`、`splashGone` 分支与旧逻辑一致/兼容）。
 
 ## 踩坑记录（改动前先看）
+
+### 点击网页输入框弹不出输入法：不要在 IME 弹出时 resize WebView
+
+- **现象**：网页里的搜索框等输入控件点击后手机输入法弹不出来（或刚出现就被收起），完全无法输入。
+- **根因**：全面屏改造时用 `WindowInsets.Type.ime()` 把 `page_layer` 底部 padding 设为键盘高度，同时根 insets 监听把原始 insets 原样返回给 WebView。键盘弹出时 WebView 原生尺寸被改变，会令 Chromium 的输入连接失效并立刻调用 `hideSoftInputFromWindow()` 收起键盘；此外原始 `systemBars/displayCutout` insets 继续下发给 WebView 还会与页面注入的安全区重复叠加。
+- **修法**：根监听只负责原生布局所需的 `systemBars | displayCutout` 四边；用 `WindowInsets.Builder` 把这两类 insets 置为 `Insets.NONE` 后再传给子视图（不要用 `WindowInsets.CONSUMED`，否则 WebView 收不到后续更新）。IME insets 原样留给 WebView：新版内核会据此调整可视视口，把可见页面缩到键盘上方。**不要**再给 `page_layer`/WebView 加 IME padding、margin 或改高度，也不要删掉清单里的 `adjustResize`（它保证 IME insets 正常下发）。WebView 布局显式 `focusable=true`、`focusableInTouchMode=true`。
+- **校验**：`tools/verify_edge_to_edge.py` 增加断言：`MainActivity` 不再出现 `WindowInsets.Type.ime()`/`imeBottom`/`pageLayer.setPadding`；子视图 insets 清零系统栏和挖孔且不使用 `CONSUMED`；WebView 触摸模式可聚焦。旧版用 IME padding 缩 WebView 的写法会被判 FAIL。
 
 ### 开屏“卡顿”第四例：并行 loadUrl 的加载争抢 → 串行加载 + 轻量加载动画（1.6.4 → 1.6.5）
 

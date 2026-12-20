@@ -74,7 +74,7 @@ aapt2 link -o "$BUILD/unsigned.apk" \
     --version-name "$VERSION_NAME"
 
 echo "[3/6] javac"
-find "$BUILD/gen" src -name '*.java' | sort > "$BUILD/sources.txt"
+(cd "$ROOT" && find build/gen src -name '*.java' | sort) > "$BUILD/sources.txt"
 javac --release 8 -encoding UTF-8 \
     -classpath "$ANDROID_JAR" \
     -d "$BUILD/classes" \

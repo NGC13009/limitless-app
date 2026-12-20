@@ -8,10 +8,12 @@
   1. MainActivity 启用全面屏（API 30 使用 setDecorFitsSystemWindows(false)；
      旧版使用 SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | LAYOUT_HIDE_NAVIGATION），
      将两条系统栏设为透明（包括关闭对比度强制），延伸进显示挖孔区域，监听
-     systemBars + displayCutout + ime 四边 insets，让进度条保持在状态栏下方，
+     systemBars + displayCutout 四边 insets，让进度条保持在状态栏下方，
      为错误页、抽屉内容和悬浮按钮加上避开所有安全边缘的内边距，把页面 insets
-     传入 WebView（页面提交、页面完成、insets 变化、配置/宽度变化时），并在
-     API 30+ 把 WebView 区域抬到输入法上方。
+     传入 WebView（页面提交、页面完成、insets 变化、配置/宽度变化时）。传给
+     子视图的 insets 清零系统栏和挖孔（Insets.NONE，不消费），并把 IME insets
+     原样留给 WebView 自己调整可视视口；不能在键盘弹出时缩小 WebView，否则
+     Chromium 会收起键盘。
   2. FloatingBallView 把静止与拖动位置都夹在四个安全 inset 之间。
   3. PageInsetScript（用 javac 从实际源码编译）生成脚本，其执行结果在 Node
      中针对一个小型 DOM 模拟环境验证。顶部/底部安全带是 body 上随文档流动的
@@ -404,16 +406,37 @@ def static_checks():
     listener = main[listener_start:listener_end] if listener_start >= 0 and listener_end > listener_start else ""
     check("API 30+ reads systemBars + displayCutout insets",
           "WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()" in listener)
-    check("API 30+ reads IME insets for the WebView area",
-          "WindowInsets.Type.ime()" in listener)
     check("legacy path reads stable insets + display cutout safe insets on all four sides",
           all(token in listener for token in (
               "getStableInsetLeft()", "getStableInsetTop()",
               "getStableInsetRight()", "getStableInsetBottom()",
               "getDisplayCutout()", "getSafeInsetLeft()", "getSafeInsetTop()",
               "getSafeInsetRight()", "getSafeInsetBottom()")))
-    check("insets listener forwards left/top/right/bottom + IME to the layout",
-          "updateEdgeInsets(left, top, right, bottom, imeBottom);" in listener)
+    check("insets listener forwards the four bar insets to the layout and zeroes them for children",
+          "updateEdgeInsets(left, top, right, bottom);" in listener
+          and "return withoutSystemBarInsets(insets);" in listener)
+    check("IME insets are left for WebView instead of resizing the WebView",
+          "WindowInsets.Type.ime()" not in main
+          and "imeBottom" not in main
+          and "pageLayer.setPadding(" not in main
+          and "insetImeBottomPx" not in main)
+    zero_start = main.find("private static WindowInsets withoutSystemBarInsets")
+    zero_end = main.find("private final class EdgeLayoutListener", zero_start)
+    zero_body = main[zero_start:zero_end] if zero_start >= 0 and zero_end > zero_start else ""
+    check("children get systemBars/displayCutout zeroed via Insets.NONE, not consumed",
+          "WindowInsets.Type.systemBars()" in zero_body
+          and "WindowInsets.Type.displayCutout(), Insets.NONE" in zero_body
+          and "new WindowInsets.Builder(insets)" in zero_body
+          and "WindowInsets.CONSUMED" not in zero_body
+          and "CONSUMED" not in zero_body)
+    check("legacy children insets are zeroed too",
+          "setSystemWindowInsets(Insets.NONE)" in zero_body
+          and "setStableInsets(Insets.NONE)" in zero_body
+          and "replaceSystemWindowInsets(new Rect(0, 0, 0, 0))" in zero_body)
+    webview_tag = layout[layout.find('android:id="@+id/webview"'):layout.find('android:id="@+id/progress"')]
+    check("WebView stays focusable in touch mode so taps can raise the IME",
+          'android:focusable="true"' in webview_tag
+          and 'android:focusableInTouchMode="true"' in webview_tag)
 
     update_start = main.find("private void updateEdgeInsets")
     update_end = main.find("private void applyPageInsets", update_start)
@@ -434,9 +457,6 @@ def static_checks():
           and "drawerContent.setPadding(left, top, right, bottom);" in update_body)
     check("floating button receives all four safe insets",
           "menuButton.setSafeInsets(left, top, right, bottom);" in update_body)
-    check("WebView/page layer is lifted above the IME",
-          "pageLayer.setPadding(" in update_body
-          and "pageLayer.getPaddingRight(), imeBottom);" in update_body)
     check("page padding is recalculated when bar insets change",
           update_body.find("applyPageInsets();") >= 0
           and update_body.find("applyPageInsets();") > update_body.find("drawerContent.setPadding"))

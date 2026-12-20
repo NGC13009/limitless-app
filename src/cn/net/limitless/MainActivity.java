@@ -97,7 +97,6 @@ public class MainActivity extends Activity
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private FrameLayout root;
-    private FrameLayout pageLayer;
     private ScrollAwareWebView webView;
     private ProgressBar progressBar;
     private SplashView splashView;
@@ -164,7 +163,6 @@ public class MainActivity extends Activity
     private int insetTopPx;
     private int insetRightPx;
     private int insetBottomPx;
-    private int insetImeBottomPx;
     private int lastLayoutWidthPx;
     private int drawerLogoClickCount;
     private long drawerLogoLastClickAt;
@@ -223,7 +221,6 @@ public class MainActivity extends Activity
         setContentView(R.layout.activity_main);
 
         root = findViewById(R.id.root);
-        pageLayer = findViewById(R.id.page_layer);
         webView = findViewById(R.id.webview);
         progressBar = findViewById(R.id.progress);
         splashView = findViewById(R.id.splash);
@@ -376,7 +373,6 @@ public class MainActivity extends Activity
             int top;
             int right;
             int bottom;
-            int imeBottom = 0;
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets bars = insets.getInsets(
                         WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -384,7 +380,6 @@ public class MainActivity extends Activity
                 top = bars.top;
                 right = bars.right;
                 bottom = bars.bottom;
-                imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom;
             } else {
                 left = insets.getStableInsetLeft();
                 top = insets.getStableInsetTop();
@@ -400,9 +395,35 @@ public class MainActivity extends Activity
                     }
                 }
             }
-            updateEdgeInsets(left, top, right, bottom, imeBottom);
-            return insets;
+            updateEdgeInsets(left, top, right, bottom);
+            return withoutSystemBarInsets(insets);
         }
+    }
+
+    /**
+     * 传给子视图的 insets 中，系统栏和显示挖孔已由原生布局与 PageInsetScript 处理，
+     * 清零这些类型可避免 WebView 在支持 WindowInsets 的内核上再通过
+     * safe-area-inset-* 垫一层。IME insets 必须原样保留给 WebView：内核据此调整
+     * 可视视口，把页面缩到键盘上方。
+     *
+     * 不要根据 IME insets 修改 WebView 的原生尺寸（例如给页面容器加底部 padding）：
+     * 键盘弹出时 WebView 被重新布局会让 Chromium 的输入连接失效并立刻收起键盘，
+     * 表现为点击输入框却弹不出输入法。
+     */
+    private static WindowInsets withoutSystemBarInsets(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return new WindowInsets.Builder(insets)
+                    .setInsets(WindowInsets.Type.systemBars()
+                            | WindowInsets.Type.displayCutout(), Insets.NONE)
+                    .build();
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            return new WindowInsets.Builder(insets)
+                    .setSystemWindowInsets(Insets.NONE)
+                    .setStableInsets(Insets.NONE)
+                    .build();
+        }
+        return insets.replaceSystemWindowInsets(new Rect(0, 0, 0, 0));
     }
 
     private final class EdgeLayoutListener implements View.OnLayoutChangeListener {
@@ -417,7 +438,7 @@ public class MainActivity extends Activity
         }
     }
 
-    private void updateEdgeInsets(int left, int top, int right, int bottom, int imeBottom) {
+    private void updateEdgeInsets(int left, int top, int right, int bottom) {
         boolean barInsetsChanged = left != insetLeftPx || top != insetTopPx
                 || right != insetRightPx || bottom != insetBottomPx;
         insetLeftPx = left;
@@ -451,13 +472,6 @@ public class MainActivity extends Activity
                 }
             }
             applyPageInsets();
-        }
-        if (imeBottom != insetImeBottomPx) {
-            insetImeBottomPx = imeBottom;
-            if (pageLayer.getPaddingBottom() != imeBottom) {
-                pageLayer.setPadding(pageLayer.getPaddingLeft(), pageLayer.getPaddingTop(),
-                        pageLayer.getPaddingRight(), imeBottom);
-            }
         }
     }
 

@@ -93,7 +93,7 @@ Android 8.0（API 26）及以上。
 
 - 主界面全程 edge-to-edge，状态栏、导航栏透明，页面内容延伸到系统栏和刘海区域。
 - 网页四边注入安全区留白：左右为系统 insets，上下为 insets 加 12 dp 白色 border，随文档一起滚动；顶部另有覆盖层挡住向上溢出的页头。
-- 键盘弹出时主界面 WebView 缩到键盘上方。
+- 键盘弹出时由 WebView 根据 IME insets 调整可视视口以避开键盘；应用不改变 WebView 的原生尺寸，避免 Chromium 令输入连接失效并收起键盘。
 
 ### 触感反馈
 
@@ -242,11 +242,21 @@ python3 tools/make_app_icon.py
 
 仅网站管理员：
 
-1. apk文件放到`网站/forDown/LAPP/`下。
-2. 编辑`/forDown/LAPP/version`的内容：
-    - 第一行是版本号，与最新版相同。
+1. 编辑`dist/version`内容：
+    - utf-8，LF（如果没有则创建一个）
+    - 第一行是版本号，与最新版相同。格式
     - 第二行是apk的文件名，包含后缀。
     - 第三行是更新的时候，用户那里看见的弹窗中的额外提示文本。按需修改。
+    格式类似于：
+
+    ```text
+    v1.0.1
+    Limitless-1.0.1.apk
+    修复输入框无法输入的问题
+    ```
+
+2. 将apk和version两个文件，通过`scp`命令，推送到 `root@limitless.net.cn:/www/wwwroot/limitless.net.cn/forDown/LAPP/`
+3. 之后，用户即可在启动软件后收到更新提示。
 
 ## 中华人民共和国大陆地区的合规性
 
