@@ -184,9 +184,13 @@ def main():
 
     js_flat = flatten(script_js)
     check("script auto-scrolls once from top to bottom and restores scroll",
-          "window.scrollTo(0, 0)" in js_flat
+          "scrollToPosition(0, 0)" in js_flat
           and "doc.documentElement.scrollHeight" in js_flat
-          and "window.scrollTo(0, y);" in js_flat
+          and "scrollToPosition(0, y);" in js_flat
+          and "function scrollToPosition(x, y)" in js_flat
+          and "window.scrollTo(x, y);" in js_flat
+          and "root.scrollTop = y;" in js_flat
+          and "document.documentElement.scrollTop = y;" in js_flat
           and "scrollBehavior = 'auto'" in js_flat
           and "var startY" in script_js
           and "restoreScroll();" in js_flat
@@ -254,15 +258,19 @@ def main():
 
     # --- 原生桥 -------------------------------------------------------------
     bridge_flat = flatten(bridge_java)
-    check("bridge exposes a temporary annotated JS API and error sentinel",
-          "@JavascriptInterface public void prefetch" in bridge_flat
-          and "@JavascriptInterface public String fetchDataUrl" in bridge_flat
-          and "@JavascriptInterface public String fetchText" in bridge_flat
-          and "@JavascriptInterface public boolean writeChunk" in bridge_flat
-          and "@JavascriptInterface public void finishHtml" in bridge_flat
-          and "@JavascriptInterface public void fail" in bridge_flat
-          and "@JavascriptInterface public boolean isCancelled" in bridge_flat
-          and "@JavascriptInterface public boolean isTooLarge" in bridge_flat
+    host_java = read(SRC / "OfflineBridgeHost.java")
+    host_flat = flatten(host_java)
+    check("persistent JS host exposes annotated methods and guards inactive calls",
+          "@JavascriptInterface public void prefetch" in host_flat
+          and "@JavascriptInterface public String fetchDataUrl" in host_flat
+          and "@JavascriptInterface public String fetchText" in host_flat
+          and "@JavascriptInterface public boolean writeChunk" in host_flat
+          and "@JavascriptInterface public void finishHtml" in host_flat
+          and "@JavascriptInterface public void fail" in host_flat
+          and "@JavascriptInterface public boolean isCancelled" in host_flat
+          and "@JavascriptInterface public boolean isTooLarge" in host_flat
+          and "private volatile OfflineSnapshotBridge active;" in host_java
+          and "bridge == null" in host_java
           and 'JS_NAME = "LimitlessOffline"' in bridge_java
           and "ERROR_SENTINEL" in bridge_java)
     check("bridge downloads only http/https with WebView cookies, UA and Referer",
@@ -305,23 +313,27 @@ def main():
     cleanup_body = method_body(strip_comments(main_java), "cleanupOfflineCaptureUi")
     success_body = method_body(strip_comments(main_java), "handleOfflineCaptureSucceeded")
     failure_body = method_body(strip_comments(main_java), "handleOfflineCaptureFailed")
+    configure_webview = method_body(strip_comments(main_java), "configureWebView")
     check("capture command guards offline view/error/busy and starts native bridge",
           "offlineCaptureRunning" in capture_body
           and "OfflineStore.isOfflineViewUrl(viewUrl)" in capture_body
           and "errorView.getVisibility() == View.VISIBLE" in capture_body
           and "isSiteHost(uri.getHost())" in capture_body
           and "startOfflineCapture(url, title);" in capture_body
+          and "offlineBridgeHost = new OfflineBridgeHost();" in configure_webview
+          and "webView.addJavascriptInterface(offlineBridgeHost, OfflineSnapshotBridge.JS_NAME);"
+          in configure_webview
           and "R.layout.dialog_offline_cache" in start_body
           and "new OfflineSnapshotBridge(this, url," in start_body
-          and "webView.addJavascriptInterface(bridge, OfflineSnapshotBridge.JS_NAME)"
-          in start_body
+          and "offlineBridgeHost.setActive(bridge);" in start_body
+          and "addJavascriptInterface" not in start_body
           and "webView.evaluateJavascript(OfflineSnapshotScript.build(this), null);"
           in start_body
           and "OFFLINE_CAPTURE_TIMEOUT_MS" in start_body)
-    check("capture cancellation cleans the UI and bridge without touching favorites",
+    check("capture cancellation cleans the UI/active bridge without touching favorites",
           "bridge.cancel(OfflineSnapshotBridge.CODE_CANCELLED);" in cancel_body
-          and "webView.removeJavascriptInterface(OfflineSnapshotBridge.JS_NAME);"
-          in cleanup_body
+          and "offlineBridgeHost.setActive(null);" in cleanup_body
+          and "removeJavascriptInterface" not in cleanup_body
           and "mainHandler.removeCallbacks(offlineCaptureTimeout);" in cleanup_body
           and "offlineCaptureToken++;" in cleanup_body
           and "cancelOfflineCapture();" in method_body(strip_comments(main_java), "onPause")
@@ -424,22 +436,23 @@ def main():
     check("offline classes compiled",
           (compiled / "OfflineStore.class").exists()
           and (compiled / "OfflineSnapshotBridge.class").exists()
+          and (compiled / "OfflineBridgeHost.class").exists()
           and (compiled / "OfflineSnapshotScript.class").exists()
           and (compiled / "MainActivity$LimitlessClient.class").exists())
     apk = current_apk(ROOT, version_name or "")
     check("release APK exists with offline raw script resource",
           version_name is not None and apk.exists() and apk.stat().st_size > 0)
-    if shutil.which("javap") and (compiled / "OfflineSnapshotBridge.class").exists():
+    if shutil.which("javap") and (compiled / "OfflineBridgeHost.class").exists():
         methods = subprocess.check_output(
             ["javap", "-p", "-classpath", str(CLASSES),
-             "cn.net.limitless.OfflineSnapshotBridge"],
+             "cn.net.limitless.OfflineBridgeHost"],
             stderr=subprocess.STDOUT).decode("utf-8", "replace")
-        check("compiled bridge exposes the JS-facing methods",
+        check("compiled persistent host exposes the JS-facing methods",
               all((" %s(" % name) in methods for name in (
                   "prefetch", "fetchDataUrl", "fetchText", "writeChunk",
                   "finishHtml", "fail", "isCancelled", "isTooLarge")))
     else:
-        check("compiled bridge exposes the JS-facing methods", False,
+        check("compiled persistent host exposes the JS-facing methods", False,
               "javap/classes missing")
 
     failed = 0

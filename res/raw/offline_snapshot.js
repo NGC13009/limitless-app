@@ -122,6 +122,39 @@
         }
     }
 
+    function scrollToPosition(x, y) {
+        try {
+            window.scrollTo(x, y);
+        } catch (e) {
+        }
+        var actualX = window.scrollX || window.pageXOffset || 0;
+        var actualY = window.scrollY || window.pageYOffset || 0;
+        if (Math.abs(actualX - x) > 2 || Math.abs(actualY - y) > 2) {
+            var root = document.scrollingElement || document.documentElement || document.body;
+            if (root) {
+                try {
+                    root.scrollLeft = x;
+                    root.scrollTop = y;
+                } catch (e) {
+                }
+            }
+            if (document.documentElement) {
+                try {
+                    document.documentElement.scrollLeft = x;
+                    document.documentElement.scrollTop = y;
+                } catch (e) {
+                }
+            }
+            if (document.body) {
+                try {
+                    document.body.scrollLeft = x;
+                    document.body.scrollTop = y;
+                } catch (e) {
+                }
+            }
+        }
+    }
+
     function cssUrlRegex() {
         return /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/gi;
     }
@@ -452,10 +485,7 @@
         if (bodyEl) {
             bodyEl.style.scrollBehavior = 'auto';
         }
-        try {
-            window.scrollTo(0, 0);
-        } catch (e) {
-        }
+        scrollToPosition(0, 0);
         await sleep(60);
 
         var y = 0;
@@ -469,10 +499,7 @@
                 if (y > height) {
                     y = height;
                 }
-                try {
-                    window.scrollTo(0, y);
-                } catch (e) {
-                }
+                scrollToPosition(0, y);
                 await sleep(80);
                 height = Math.max(
                     doc.documentElement ? doc.documentElement.scrollHeight : 0,
@@ -495,10 +522,7 @@
                         if (stable >= 3) {
                             break;
                         }
-                        try {
-                            window.scrollTo(0, height);
-                        } catch (e) {
-                        }
+                        scrollToPosition(0, height);
                     }
                     break;
                 }
@@ -1059,10 +1083,7 @@
     }
 
     function restoreScroll() {
-        try {
-            window.scrollTo(startX, startY);
-        } catch (e) {
-        }
+        scrollToPosition(startX, startY);
     }
 
     (async function () {

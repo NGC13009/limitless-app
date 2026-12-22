@@ -164,6 +164,7 @@ public class MainActivity extends Activity
     private long lastBackPressedAt;
 
     private AlertDialog offlineCaptureDialog;
+    private OfflineBridgeHost offlineBridgeHost;
     private OfflineSnapshotBridge offlineBridge;
     private Runnable offlineCaptureTimeout;
     private boolean offlineCaptureRunning;
@@ -1560,7 +1561,9 @@ public class MainActivity extends Activity
                     }
                 });
         offlineBridge = bridge;
-        webView.addJavascriptInterface(bridge, OfflineSnapshotBridge.JS_NAME);
+        if (offlineBridgeHost != null) {
+            offlineBridgeHost.setActive(bridge);
+        }
         offlineCaptureTimeout = new Runnable() {
             @Override
             public void run() {
@@ -1598,11 +1601,8 @@ public class MainActivity extends Activity
                 dialog.dismiss();
             }
         }
-        if (webView != null && offlineBridge != null) {
-            try {
-                webView.removeJavascriptInterface(OfflineSnapshotBridge.JS_NAME);
-            } catch (Exception ignored) {
-            }
+        if (offlineBridgeHost != null) {
+            offlineBridgeHost.setActive(null);
         }
         offlineBridge = null;
         offlineCaptureRunning = false;
@@ -2178,6 +2178,10 @@ public class MainActivity extends Activity
 
         webView.setWebViewClient(new LimitlessClient());
         webView.setWebChromeClient(new LimitlessChrome());
+        // addJavascriptInterface 只对之后加载的页面生效；必须在页面加载前注册持久桥，
+        // 每次离线捕获只切换 active 桥的状态，不能给已加载页面临时注入。
+        offlineBridgeHost = new OfflineBridgeHost();
+        webView.addJavascriptInterface(offlineBridgeHost, OfflineSnapshotBridge.JS_NAME);
         webView.setDownloadListener(new DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition,

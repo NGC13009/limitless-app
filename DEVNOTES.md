@@ -3,11 +3,24 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.2`（versionCode 34）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.3`（versionCode 35）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 288 KB
+
+## 1.0.3 的变化
+
+### 修复离线缓存真机不滚动、无法开始保存
+
+- **现象**：真机安装 1.0.2 后点击“离线缓存当前页”只看到“正在预加载并保存当前页面…”弹窗，页面不滚动，一直到 120 s 超时才失败。
+- **根因**：`startOfflineCapture` 在页面已经加载完成之后才调用 `addJavascriptInterface(new OfflineSnapshotBridge(...), "LimitlessOffline")`。Android WebView 文档与 Chromium Java bridge 实现均规定：`addJavascriptInterface` / `removeJavascriptInterface` 只对之后新加载的页面生效，不会注入到当前已加载页面的 JS 上下文。页面脚本第一行 `var bridge = window.LimitlessOffline; if (!bridge) return;` 取不到桥直接返回，所以既没有滚动，也没有调用任何原生方法，弹窗只能等 120 s 超时。（桌面 Chromium 播放测试不经过 Android Java bridge，暴露不了这个问题。）
+- **修复**：
+  - 新增 `OfflineBridgeHost`，在 `MainActivity.configureWebView()` 里、首次 `loadUrl` 之前一次性 `addJavascriptInterface(offlineBridgeHost, "LimitlessOffline")`，使它在当前及后续所有页面都可见；只有 `@JavascriptInterface` 方法对外暴露，未激活时 `fetchDataUrl`/`fetchText` 返回错误哨兵、`writeChunk` 返回 false、`isCancelled()` 返回 true，普通浏览页面无法借它联网或写文件。
+  - `startOfflineCapture` 不再临时注入/移除接口，只通过 `offlineBridgeHost.setActive(bridge)` 激活本次 `OfflineSnapshotBridge`；`cleanupOfflineCaptureUi` 改为 `setActive(null)`。`OfflineSnapshotBridge` 本身不再带 `@JavascriptInterface`，只作为每次捕获的临时状态与线程池宿主。
+  - 新增 `scrollToPosition(x, y)`：先调用 `window.scrollTo`，若 `scrollY` 未变化再回退设置 `document.scrollingElement` / `documentElement` / `body` 的 `scrollTop`，兼容移动 WebView 的滚动属性差异；所有预加载与恢复滚动都走该 helper。
+- **验证**：`tools/verify_offline_cache.py` 更新检查持久桥注册、`setActive` 激活/清理、桥方法注解与未激活保护，**38/38 PASS**；`verify_drawer_favorites.py` **57/57 PASS**；`verify_update.py` **34/34 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`node --check res/raw/offline_snapshot.js` 通过；`OfflineStoreTest` 通过。真机滚动与缓存行为待用户安装 1.0.3 确认。
+- **构建**：`version.properties` 更新为 `VERSION_NAME=1.0.3` / `VERSION_CODE=35`；`dist/Limitless-1.0.3.apk`（295 072 字节，sha256 `de6bb1cb0a25231eb1594ac3844030759824c2b83542cd74616f61302272acce`），v2+v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 35 / versionName 1.0.3、minSdk 26、targetSdk 34、三项权限不变；`Limitless-source-1.0.3.zip` 已同步当前源码、资源、文档与工具。真机安装与实测由用户自行完成。
 
 ## 1.0.2 的变化
 

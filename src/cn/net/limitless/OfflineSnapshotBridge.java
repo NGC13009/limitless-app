@@ -7,7 +7,6 @@ import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.CookieManager;
-import android.webkit.JavascriptInterface;
 import android.webkit.MimeTypeMap;
 
 import org.json.JSONArray;
@@ -137,7 +136,6 @@ public final class OfflineSnapshotBridge {
     // JS 桥接口
     // ---------------------------------------------------------------------
 
-    @JavascriptInterface
     public void prefetch(String itemsJson) {
         if (cancelled.get() || itemsJson == null) {
             return;
@@ -156,7 +154,6 @@ public final class OfflineSnapshotBridge {
         }
     }
 
-    @JavascriptInterface
     public String fetchDataUrl(String url, String referer) {
         Resource resource = awaitResource(url, referer);
         if (resource == null) {
@@ -176,7 +173,6 @@ public final class OfflineSnapshotBridge {
                 + Base64.encodeToString(resource.bytes, Base64.NO_WRAP);
     }
 
-    @JavascriptInterface
     public String fetchText(String url, String referer) {
         Resource resource = awaitResource(url, referer);
         if (resource == null) {
@@ -203,7 +199,6 @@ public final class OfflineSnapshotBridge {
         return text;
     }
 
-    @JavascriptInterface
     public boolean writeChunk(String chunk) {
         if (chunk == null) {
             return false;
@@ -237,7 +232,6 @@ public final class OfflineSnapshotBridge {
         }
     }
 
-    @JavascriptInterface
     public void finishHtml() {
         boolean finished = false;
         boolean success = false;
@@ -296,17 +290,14 @@ public final class OfflineSnapshotBridge {
         });
     }
 
-    @JavascriptInterface
     public void fail(final int code, final int detail) {
         completeFailure(code, detail);
     }
 
-    @JavascriptInterface
     public boolean isCancelled() {
         return cancelled.get();
     }
 
-    @JavascriptInterface
     public boolean isTooLarge() {
         return tooLarge.get();
     }
