@@ -50,6 +50,7 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -63,9 +64,14 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity
         implements ScrollAwareWebView.OnHorizontalSwipeListener {
@@ -91,6 +97,7 @@ public class MainActivity extends Activity
     private static final long SWIPE_HINT_FADE_MS = 180L;
     private static final int FAVORITE_MENU_RENAME = 1;
     private static final int FAVORITE_MENU_REMOVE = 2;
+    private static final long OFFLINE_CAPTURE_TIMEOUT_MS = 120000L;
     private static final float FAVORITE_DRAG_SCALE = 1.03f;
     private static final float FAVORITE_DRAG_ALPHA = 0.85f;
 
@@ -155,6 +162,16 @@ public class MainActivity extends Activity
     private String lastUrl = "";
     private String failedUrl;
     private long lastBackPressedAt;
+
+    private AlertDialog offlineCaptureDialog;
+    private OfflineSnapshotBridge offlineBridge;
+    private Runnable offlineCaptureTimeout;
+    private boolean offlineCaptureRunning;
+    private int offlineCaptureToken;
+    private String offlineCaptureUrl = "";
+    private String offlineCaptureTitle = "";
+    private String activeOfflineOriginalUrl;
+    private volatile boolean offlinePageActive;
 
     private int scrollThresholdPx;
     private int scrollDirection;
@@ -824,6 +841,13 @@ public class MainActivity extends Activity
                 copyCurrentUrl();
             }
         });
+        addDrawerItem(R.drawable.ic_menu_offline, R.string.menu_offline_cache,
+                AppSettings.DRAWER_ITEM_OFFLINE_CACHE, new Runnable() {
+            @Override
+            public void run() {
+                cacheCurrentPageOffline();
+            }
+        });
         addDrawerItem(R.drawable.ic_menu_browser, R.string.menu_browser,
                 AppSettings.DRAWER_ITEM_BROWSER, new Runnable() {
             @Override
@@ -925,7 +949,8 @@ public class MainActivity extends Activity
         final TextView title = item.findViewById(R.id.drawer_item_title);
         final ImageView chevron = item.findViewById(R.id.drawer_item_chevron);
         final View divider = item.findViewById(R.id.drawer_item_divider);
-        icon.setImageResource(R.drawable.ic_menu_bookmark);
+        icon.setImageResource(favorite.offline
+                ? R.drawable.ic_menu_offline : R.drawable.ic_menu_bookmark);
         title.setText(favorite.title);
         final DrawerRow row = new DrawerRow(item, icon, title, chevron, divider);
         final FavoriteRow entry = new FavoriteRow(favorite, row);
@@ -936,11 +961,10 @@ public class MainActivity extends Activity
                     return;
                 }
                 Haptics.play(MainActivity.this, Haptics.DRAWER_TAP);
-                final String url = favorite.url;
                 closeDrawer(new Runnable() {
                     @Override
                     public void run() {
-                        openFavoriteUrl(url);
+                        openFavoriteUrl(favorite);
                     }
                 });
             }
@@ -1254,8 +1278,11 @@ public class MainActivity extends Activity
         if (index < 0) {
             return;
         }
-        current.remove(index);
+        DrawerFavorites.Favorite removed = current.remove(index);
         DrawerFavorites.save(this, current);
+        if (removed.offline) {
+            OfflineStore.deleteSnapshot(this, removed.url);
+        }
         Haptics.play(this, Haptics.FAVORITE_REMOVE);
         mainHandler.post(new Runnable() {
             @Override
@@ -1415,13 +1442,240 @@ public class MainActivity extends Activity
         }
     }
 
-    private void openFavoriteUrl(String url) {
-        if (!DrawerFavorites.isSupportedUrl(url)) {
+    private void openFavoriteUrl(DrawerFavorites.Favorite favorite) {
+        if (favorite == null || !DrawerFavorites.isSupportedUrl(favorite.url)) {
             return;
         }
-        if (!handleUrl(webView, url, true)) {
-            webView.loadUrl(url);
+        if (favorite.offline) {
+            openOfflineFavorite(favorite);
+            return;
         }
+        if (!handleUrl(webView, favorite.url, true)) {
+            webView.loadUrl(favorite.url);
+        }
+    }
+
+    private void openOfflineFavorite(DrawerFavorites.Favorite favorite) {
+        if (webView == null) {
+            return;
+        }
+        if (!OfflineStore.hasSnapshot(this, favorite.url)) {
+            List<DrawerFavorites.Favorite> current = DrawerFavorites.load(this);
+            int index = DrawerFavorites.indexOfUrl(current, favorite.url);
+            if (index >= 0 && current.get(index).offline) {
+                current.set(index, current.get(index).withOffline(false));
+                DrawerFavorites.save(this, current);
+                rebuildDrawerMenu();
+            }
+            Haptics.play(this, Haptics.ERROR);
+            Toast.makeText(this, R.string.offline_cache_missing, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        activeOfflineOriginalUrl = favorite.url;
+        offlinePageActive = true;
+        Toast.makeText(this, R.string.offline_view_opened, Toast.LENGTH_SHORT).show();
+        webView.loadUrl(OfflineStore.viewUrl(favorite.url));
+    }
+
+    // ---------------------------------------------------------------------
+    // 离线缓存当前页面
+    // ---------------------------------------------------------------------
+
+    private void cacheCurrentPageOffline() {
+        if (!splashGone || !AppSettings.isPrivacyAgreed(this) || webView == null) {
+            return;
+        }
+        if (offlineCaptureRunning) {
+            Toast.makeText(this, R.string.offline_cache_busy, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String viewUrl = webView.getUrl();
+        if (viewUrl == null || viewUrl.isEmpty() || viewUrl.startsWith("about:")) {
+            Toast.makeText(this, R.string.offline_cache_unavailable, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (OfflineStore.isOfflineViewUrl(viewUrl) || offlinePageActive) {
+            Toast.makeText(this, R.string.offline_cache_viewing, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (errorView.getVisibility() == View.VISIBLE || loadFailed) {
+            Toast.makeText(this, R.string.offline_cache_unavailable, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Uri uri = Uri.parse(viewUrl);
+        String scheme = uri.getScheme();
+        if (scheme == null || (!"http".equalsIgnoreCase(scheme)
+                && !"https".equalsIgnoreCase(scheme)) || !isSiteHost(uri.getHost())) {
+            Toast.makeText(this, R.string.offline_cache_unavailable, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String url = viewUrl.trim();
+        String title = DrawerFavorites.cleanTitle(currentTitle(), url);
+        startOfflineCapture(url, title);
+    }
+
+    private void startOfflineCapture(final String url, final String title) {
+        offlineCaptureRunning = true;
+        offlineCaptureUrl = url;
+        offlineCaptureTitle = title;
+        final int token = ++offlineCaptureToken;
+
+        View content = getLayoutInflater().inflate(R.layout.dialog_offline_cache, null);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.offline_cache_title)
+                .setView(content)
+                .create();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
+            @Override
+            public void onCancel(DialogInterface dialogInterface) {
+                if (offlineCaptureRunning && token == offlineCaptureToken) {
+                    cancelOfflineCapture();
+                }
+            }
+        });
+        content.findViewById(R.id.offline_cache_cancel).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Haptics.play(MainActivity.this, Haptics.TAP);
+                if (offlineCaptureRunning && token == offlineCaptureToken) {
+                    cancelOfflineCapture();
+                }
+            }
+        });
+        dialog.show();
+        offlineCaptureDialog = dialog;
+
+        OfflineSnapshotBridge bridge = new OfflineSnapshotBridge(this, url,
+                webView.getSettings().getUserAgentString(),
+                new OfflineSnapshotBridge.Listener() {
+                    @Override
+                    public void onOfflineCaptureSucceeded() {
+                        handleOfflineCaptureSucceeded(token, url, title);
+                    }
+
+                    @Override
+                    public void onOfflineCaptureFailed(int code, int detail) {
+                        handleOfflineCaptureFailed(token, code);
+                    }
+                });
+        offlineBridge = bridge;
+        webView.addJavascriptInterface(bridge, OfflineSnapshotBridge.JS_NAME);
+        offlineCaptureTimeout = new Runnable() {
+            @Override
+            public void run() {
+                if (offlineCaptureRunning && token == offlineCaptureToken
+                        && offlineBridge != null) {
+                    offlineBridge.cancel(OfflineSnapshotBridge.CODE_TIMEOUT);
+                }
+            }
+        };
+        mainHandler.postDelayed(offlineCaptureTimeout, OFFLINE_CAPTURE_TIMEOUT_MS);
+        webView.evaluateJavascript(OfflineSnapshotScript.build(this), null);
+    }
+
+    private void cancelOfflineCapture() {
+        if (!offlineCaptureRunning) {
+            return;
+        }
+        OfflineSnapshotBridge bridge = offlineBridge;
+        cleanupOfflineCaptureUi();
+        if (bridge != null) {
+            bridge.cancel(OfflineSnapshotBridge.CODE_CANCELLED);
+        }
+    }
+
+    private void cleanupOfflineCaptureUi() {
+        if (offlineCaptureTimeout != null) {
+            mainHandler.removeCallbacks(offlineCaptureTimeout);
+            offlineCaptureTimeout = null;
+        }
+        if (offlineCaptureDialog != null) {
+            AlertDialog dialog = offlineCaptureDialog;
+            offlineCaptureDialog = null;
+            dialog.setOnCancelListener(null);
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
+        }
+        if (webView != null && offlineBridge != null) {
+            try {
+                webView.removeJavascriptInterface(OfflineSnapshotBridge.JS_NAME);
+            } catch (Exception ignored) {
+            }
+        }
+        offlineBridge = null;
+        offlineCaptureRunning = false;
+        offlineCaptureToken++;
+        offlineCaptureUrl = "";
+        offlineCaptureTitle = "";
+    }
+
+    private void handleOfflineCaptureSucceeded(int token, String url, String title) {
+        if (!offlineCaptureRunning || token != offlineCaptureToken) {
+            return;
+        }
+        cleanupOfflineCaptureUi();
+        List<DrawerFavorites.Favorite> current = DrawerFavorites.load(this);
+        int index = DrawerFavorites.indexOfUrl(current, url);
+        boolean updatedOffline = false;
+        if (index >= 0) {
+            DrawerFavorites.Favorite existing = current.get(index);
+            updatedOffline = existing.offline;
+            current.set(index, existing.withOffline(true));
+        } else {
+            current.add(new DrawerFavorites.Favorite(
+                    DrawerFavorites.cleanTitle(title, url), url, true));
+        }
+        DrawerFavorites.save(this, current);
+        Haptics.play(this, Haptics.SUCCESS);
+        rebuildDrawerMenu();
+        Toast.makeText(this, updatedOffline
+                ? R.string.offline_cache_updated : R.string.offline_cache_saved,
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private void handleOfflineCaptureFailed(int token, int code) {
+        if (!offlineCaptureRunning || token != offlineCaptureToken) {
+            return;
+        }
+        cleanupOfflineCaptureUi();
+        if (code == OfflineSnapshotBridge.CODE_CANCELLED) {
+            return;
+        }
+        Haptics.play(this, Haptics.ERROR);
+        int messageRes;
+        if (code == OfflineSnapshotBridge.CODE_INCOMPLETE) {
+            messageRes = R.string.offline_cache_incomplete;
+        } else if (code == OfflineSnapshotBridge.CODE_TOO_LARGE) {
+            messageRes = R.string.offline_cache_too_large;
+        } else if (code == OfflineSnapshotBridge.CODE_RENDER) {
+            messageRes = R.string.offline_cache_render;
+        } else if (code == OfflineSnapshotBridge.CODE_TIMEOUT) {
+            messageRes = R.string.offline_cache_timeout;
+        } else {
+            messageRes = R.string.offline_cache_failed;
+        }
+        Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show();
+    }
+
+    private String resolveOfflineOriginalUrl(String viewUrl) {
+        String id = OfflineStore.idFromViewUrl(viewUrl);
+        if (id == null) {
+            return null;
+        }
+        if (activeOfflineOriginalUrl != null
+                && id.equals(OfflineStore.snapshotId(activeOfflineOriginalUrl))) {
+            return activeOfflineOriginalUrl;
+        }
+        List<DrawerFavorites.Favorite> current = DrawerFavorites.load(this);
+        for (int i = 0; i < current.size(); i++) {
+            DrawerFavorites.Favorite favorite = current.get(i);
+            if (favorite.offline && id.equals(OfflineStore.snapshotId(favorite.url))) {
+                return favorite.url;
+            }
+        }
+        return null;
     }
 
     private void registerDrawerLogoClick() {
@@ -1979,9 +2233,21 @@ public class MainActivity extends Activity
 
     private String currentUrl() {
         if (errorView.getVisibility() == View.VISIBLE && failedUrl != null && !failedUrl.isEmpty()) {
+            if (OfflineStore.isOfflineViewUrl(failedUrl)) {
+                String original = resolveOfflineOriginalUrl(failedUrl);
+                if (original != null) {
+                    return original;
+                }
+            }
             return failedUrl;
         }
         String url = webView.getUrl();
+        if (url != null && OfflineStore.isOfflineViewUrl(url)) {
+            String original = resolveOfflineOriginalUrl(url);
+            if (original != null) {
+                return original;
+            }
+        }
         if (url != null && !url.isEmpty() && !url.startsWith("about:")) {
             return url;
         }
@@ -2093,6 +2359,17 @@ public class MainActivity extends Activity
     }
 
     private void routePopupUrl(String url, boolean hasGesture) {
+        if (url == null) {
+            return;
+        }
+        if (OfflineStore.isOfflineViewUrl(url)) {
+            webView.loadUrl(url);
+            return;
+        }
+        if (offlinePageActive) {
+            Toast.makeText(this, R.string.offline_link_blocked, Toast.LENGTH_SHORT).show();
+            return;
+        }
         Uri uri = Uri.parse(url);
         String scheme = uri.getScheme();
         if (scheme == null) {
@@ -2190,6 +2467,7 @@ public class MainActivity extends Activity
         if (splashView != null) {
             splashView.onHostPause();
         }
+        cancelOfflineCapture();
         cancelFavoriteInteraction();
         hideSwipeHint(true);
         super.onPause();
@@ -2242,6 +2520,7 @@ public class MainActivity extends Activity
 
     @Override
     protected void onDestroy() {
+        cancelOfflineCapture();
         if (privacyPromptRunnable != null) {
             mainHandler.removeCallbacks(privacyPromptRunnable);
             privacyPromptRunnable = null;
@@ -2292,6 +2571,42 @@ public class MainActivity extends Activity
     private class LimitlessClient extends WebViewClient {
 
         @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (request == null || request.getUrl() == null) {
+                return null;
+            }
+            String requestUrl = request.getUrl().toString();
+            if (OfflineStore.isOfflineViewUrl(requestUrl)) {
+                String id = OfflineStore.idFromViewUrl(requestUrl);
+                File file = id == null ? null : OfflineStore.snapshotFileForId(MainActivity.this, id);
+                if (file != null && file.isFile() && file.length() > 0L) {
+                    try {
+                        Map<String, String> headers = new HashMap<>();
+                        headers.put("Cache-Control", "no-store");
+                        headers.put("Content-Type", "text/html; charset=utf-8");
+                        return new WebResourceResponse("text/html", "utf-8", 200, "OK",
+                                headers, new FileInputStream(file));
+                    } catch (Exception e) {
+                        Log.w(TAG, "offline snapshot open failed", e);
+                    }
+                }
+                return null;
+            }
+            if (offlinePageActive && !request.isForMainFrame()) {
+                // 离线快照理应完全自包含；残留外链请求直接在本机拒绝，避免联网。
+                try {
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Cache-Control", "no-store");
+                    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                            headers, new ByteArrayInputStream(new byte[0]));
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (request == null || request.getUrl() == null) {
                 return false;
@@ -2299,11 +2614,31 @@ public class MainActivity extends Activity
             if (!request.isForMainFrame()) {
                 return false;
             }
-            return handleUrl(view, request.getUrl().toString(), request.hasGesture());
+            String target = request.getUrl().toString();
+            if (OfflineStore.isOfflineViewUrl(target)) {
+                return false;
+            }
+            String current = view.getUrl();
+            if (OfflineStore.isOfflineViewUrl(current) || offlinePageActive) {
+                Toast.makeText(MainActivity.this, R.string.offline_link_blocked,
+                        Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            return handleUrl(view, target, request.hasGesture());
         }
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            boolean offlineView = OfflineStore.isOfflineViewUrl(url);
+            offlinePageActive = offlineView;
+            if (offlineView) {
+                String original = resolveOfflineOriginalUrl(url);
+                if (original != null) {
+                    activeOfflineOriginalUrl = original;
+                }
+            } else {
+                activeOfflineOriginalUrl = null;
+            }
             lastUrl = url;
             loadFailed = false;
             failedUrl = null;
@@ -2344,6 +2679,11 @@ public class MainActivity extends Activity
             Uri failedUri = request != null ? request.getUrl() : null;
             failedUrl = failedUri != null ? failedUri.toString() : lastUrl;
             lastUrl = failedUrl;
+            if (OfflineStore.isOfflineViewUrl(failedUrl)) {
+                showErrorView(getString(R.string.offline_error_title),
+                        getString(R.string.offline_cache_missing));
+                return;
+            }
 
             int code = error != null ? error.getErrorCode() : -1;
             int messageRes;

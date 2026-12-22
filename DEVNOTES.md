@@ -3,11 +3,22 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.1`（versionCode 33）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.2`（versionCode 34）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
-- 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 268 KB
+- 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 288 KB
+
+## 1.0.2 的变化
+
+### 离线缓存当前页面
+
+- 侧栏新增可隐藏功能“离线缓存当前页”（第六个抽屉开关），点击后自动从顶到底滚动页面并等待图片、字体、MathJax、Mermaid 渲染完成；`dialog_offline_cache.xml` 显示进度并可取消，取消/超时/切后台都会删除 `.part` 且不改收藏。
+- 页面脚本（`res/raw/offline_snapshot.js`）克隆渲染完成的 DOM，去掉脚本、事件属性、外链 preload/iframe/视频、CSP 等，把图片（`currentSrc`/懒加载回退）、CSS（含 `@import`、`url()`、动态注入的 MathJax `MJX-CHTML-styles` 字体）、样式属性、SVG image/use、video poster 等内联为 data URL；2D canvas 转 PNG，WebGL canvas 移除并退回静态背景。最终 HTML 分块写入应用私有目录，由 `OfflineSnapshotBridge` 并发抓取（Cookie/UA/Referer，单资源 ≤16 MiB / 总 ≤32 MiB，404 与网络失败区分）并原子替换 `<sha256(url)>.html`。
+- 收藏 JSON 增加 `"offline": true`，离线收藏在侧栏用 `ic_menu_offline` 图标；点击离线收藏始终加载合成地址 `https://offline.limitless.local/snapshot/<id>`，由 `LimitlessClient.shouldInterceptRequest` 本地返回且阻止非主框架外链请求；离线页只允许页内锚点跳转，其他链接提示阻止，分享/复制仍映射回原始 URL。普通浏览同 URL 仍联网加载；删除离线收藏自动删除快照文件。
+- **验证**：新增 `python3 tools/verify_offline_cache.py` **38/38 PASS**（含 `node --check res/raw/offline_snapshot.js` 与宿主机 `tools/OfflineStoreTest.java`）；`verify_drawer_favorites.py` **57/57 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_update.py` **34/34 PASS**；`verify_infinity_order.py` **57/57 PASS**。Windows 下 JDK 17 `javap` 输出 CRLF 导致 `verify_splash_pacing.py` 字节码正则为空，归一化换行后该子项全 PASS（`MainActivity$1`/`$2`、accessor 调用者仍符合，`$2` 仍为 12s 兜底，`$1`+隐私同意为恰好两个 `access$000` 调用者）。
+- **真实页面回归**（Playwright 无头/自动化，非真机）：用测试页 `https://limitless.net.cn/?p=4952`（4 个 MathJax 公式、2 个 Mermaid 图、懒加载图片）和 `?p=4905`（quote 样式/懒加载 35 图）跑完整脚本生成单文件 HTML：`p=4952` 生成约 2.2 MB 自包含文件，离线加载后 4 个公式与 2 个 Mermaid 的矩形位置/尺寸、公式文本、页面 scrollHeight 与在线完全一致，0 个外部请求、0 个脚本，MJX 字体加载正常；`p=4905` 离线后 scrollHeight 与 35 张图片加载数与在线一致、0 外部请求。（该回归用页面内同步 XHR mock 桥；跨域图片在同页测试中替换为透明占位，真实 App 由原生桥以 Cookie/UA/Referer 下载。）
+- **构建**：`version.properties` 更新为 `VERSION_NAME=1.0.2` / `VERSION_CODE=34`；`dist/Limitless-1.0.2.apk`（295 072 字节，sha256 `409c19ed71ad5be8ea1f6e51f8af88230323b73e593d0d8c8950b881f8beccab`），v2+v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 34 / versionName 1.0.2、minSdk 26、targetSdk 34、三项权限不变；`Limitless-source-1.0.2.zip` 已同步当前源码、资源、文档与工具。真机安装与实测由用户自行完成。
 
 ## 1.0.1 的变化
 

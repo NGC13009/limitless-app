@@ -44,6 +44,7 @@ public class SettingsActivity extends Activity {
             R.id.drawer_visible_refresh,
             R.id.drawer_visible_share,
             R.id.drawer_visible_copy,
+            R.id.drawer_visible_offline_cache,
             R.id.drawer_visible_browser,
             R.id.drawer_visible_exit,
     };

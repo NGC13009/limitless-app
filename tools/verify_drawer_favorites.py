@@ -2,7 +2,7 @@
 """校验抽屉可见性与收藏功能的回归检查。
 
 覆盖：
-  * 五个可隐藏抽屉命令（刷新 / 分享 / 复制链接 / 内置浏览器 / 退出）的逐按钮可见性设置，而主页和设置没有可见性开关，始终会被重建到抽屉中；
+  * 六个可隐藏抽屉命令（刷新 / 分享 / 复制链接 / 离线缓存当前页 / 内置浏览器 / 退出）的逐按钮可见性设置，而主页和设置没有可见性开关，始终会被重建到抽屉中；
   * 有序 URL 快捷方式收藏列表：在共享偏好文件中以 JSON 持久化、仅在键不存在时写入默认项（精确的标题/URL）、从当前页添加（重复/非法地址防护）、经现有 URL 路由打开、重命名对话框、移除，以及仅在存在收藏时才显示的分隔符；
   * 长按收藏项排序（触摸状态机、拖动视觉位移/让位、目标索引、REORDER_TICK、松手保存）以及原地长按上下文菜单（重命名/移除）；
   * 设置页与 FloatingBallView 中可配置的 500..2000 ms 悬浮按钮收藏长按时间（默认 1000 ms，步进 100 ms）；
@@ -99,7 +99,7 @@ def main():
           "code=%r name=%r" % (version_code, version_name))
 
     # --- 抽屉按钮可见性设置 ----------------------------------------------
-    check("AppSettings defines the five hideable drawer ids and shared keys",
+    check("AppSettings defines the six hideable drawer ids and shared keys",
           'KEY_FAVORITES = "drawer_favorites_v1"' in app_settings
           and 'KEY_DRAWER_ITEM_HIDDEN_PREFIX = "drawer_item_hidden_"' in app_settings
           and all(('DRAWER_ITEM_%s = "%s"' % pair) in app_settings
@@ -107,6 +107,7 @@ def main():
                       ("REFRESH", "refresh"),
                       ("SHARE", "share"),
                       ("COPY_LINK", "copy_link"),
+                      ("OFFLINE_CACHE", "offline_cache"),
                       ("BROWSER", "browser"),
                       ("EXIT", "exit"),
                   ))
@@ -114,6 +115,7 @@ def main():
           and "DRAWER_ITEM_REFRESH," in app_settings
           and "DRAWER_ITEM_SHARE," in app_settings
           and "DRAWER_ITEM_COPY_LINK," in app_settings
+          and "DRAWER_ITEM_OFFLINE_CACHE," in app_settings
           and "DRAWER_ITEM_BROWSER," in app_settings
           and "DRAWER_ITEM_EXIT," in app_settings)
     is_hideable = method_body(strip_comments(app_settings), "isHideableDrawerItem")
@@ -150,16 +152,17 @@ def main():
           and "MAX_FAVORITE_LONG_PRESS_MS" in long_press_set)
 
     # --- 设置界面 ----------------------------------------------------------
-    switch_ids = ("refresh", "share", "copy", "browser", "exit")
-    check("settings layout contains switches for exactly the five hideable commands",
+    switch_ids = ("refresh", "share", "copy", "offline_cache", "browser", "exit")
+    check("settings layout contains switches for exactly the six hideable commands",
           all(('android:id="@+id/drawer_visible_%s"' % suffix) in settings_layout
               for suffix in switch_ids)
           and "drawer_visible_home" not in settings_layout
           and "drawer_visible_settings" not in settings_layout
-          and settings_layout.count('android:id="@+id/drawer_visible_') == 5
+          and settings_layout.count('android:id="@+id/drawer_visible_') == 6
           and '@string/menu_refresh' in settings_layout
           and '@string/menu_share' in settings_layout
           and '@string/menu_copy_link' in settings_layout
+          and '@string/menu_offline_cache' in settings_layout
           and '@string/menu_browser' in settings_layout
           and '@string/menu_exit' in settings_layout
           and '@string/settings_drawer_items' in settings_layout
@@ -176,6 +179,7 @@ def main():
           and "drawer_visible_refresh" in settings_java
           and "drawer_visible_share" in settings_java
           and "drawer_visible_copy" in settings_java
+          and "drawer_visible_offline_cache" in settings_java
           and "drawer_visible_browser" in settings_java
           and "drawer_visible_exit" in settings_java
           and "AppSettings.isDrawerItemVisible(this," in settings_java
@@ -222,6 +226,7 @@ def main():
             ("ic_menu_refresh", "menu_refresh", "DRAWER_ITEM_REFRESH"),
             ("ic_menu_share", "menu_share", "DRAWER_ITEM_SHARE"),
             ("ic_menu_copy", "menu_copy_link", "DRAWER_ITEM_COPY_LINK"),
+            ("ic_menu_offline", "menu_offline_cache", "DRAWER_ITEM_OFFLINE_CACHE"),
             ("ic_menu_browser", "menu_browser", "DRAWER_ITEM_BROWSER"),
             ("ic_menu_exit", "menu_exit", "DRAWER_ITEM_EXIT")):
         pattern = (r"addDrawerItem\(R\.drawable\.%s, R\.string\.%s,\s*"
@@ -335,16 +340,19 @@ def main():
           and "save(context, defaults);" in load_fav_body
           and "return defaults;" in load_fav_body
           and "parse(prefs.getString(AppSettings.KEY_FAVORITES, null))" in load_fav_body)
-    check("favorites persist an ordered JSON array with title and url",
+    check("favorites persist an ordered JSON array with title, url and offline flag",
           "new JSONArray()" in save_fav_body
           and 'item.put(JSON_TITLE, cleanTitle(favorite.title, favorite.url));'
           in save_fav_body
           and "item.put(JSON_URL, favorite.url);" in save_fav_body
+          and "if (favorite.offline) {" in save_fav_body
+          and "item.put(JSON_OFFLINE, true);" in save_fav_body
           and "array.put(item);" in save_fav_body
           and "putString(AppSettings.KEY_FAVORITES, array.toString())" in save_fav_body
           and "optJSONObject(i)" in parse_body
           and "isSupportedUrl(url)" in parse_body
-          and "new Favorite(title, url)" in parse_body)
+          and "optBoolean(JSON_OFFLINE, false)" in parse_body
+          and "new Favorite(title, url, offline)" in parse_body)
     check("favorites accept only http/https URLs and keep valid titles",
           '"http".equalsIgnoreCase(scheme)' in supported_body
           and '"https".equalsIgnoreCase(scheme)' in supported_body
@@ -367,19 +375,27 @@ def main():
           and "android:ellipsize=\"end\"" in read(ITEM_LAYOUT)
           and "android:maxLines=\"1\"" in read(ITEM_LAYOUT))
     fav_row_body = method_body(strip_comments(main_java), "addFavoriteRow")
-    check("favorite row uses bookmark icon, shared DRAWER_TAP cue, custom touch and close-then-open",
+    check("favorite row picks bookmark/offline icon, shared DRAWER_TAP cue, custom touch and close-then-open",
           "R.drawable.ic_menu_bookmark" in fav_row_body
+          and "R.drawable.ic_menu_offline" in fav_row_body
+          and "favorite.offline" in fav_row_body
           and "Haptics.play(MainActivity.this, Haptics.DRAWER_TAP);" in fav_row_body
           and "closeDrawer(new Runnable()" in fav_row_body
-          and "openFavoriteUrl(url);" in fav_row_body
+          and "openFavoriteUrl(favorite);" in fav_row_body
           and "handleFavoriteTouch(entry, v, event)" in fav_row_body
           and "setOnTouchListener" in fav_row_body
           and "favorite.title" in fav_row_body)
     open_body = method_body(strip_comments(main_java), "openFavoriteUrl")
-    check("opening a favorite reuses handleUrl and loads same-site https in the WebView",
-          "DrawerFavorites.isSupportedUrl(url)" in open_body
-          and "handleUrl(webView, url, true)" in open_body
-          and "webView.loadUrl(url);" in open_body)
+    open_offline_body = method_body(strip_comments(main_java), "openOfflineFavorite")
+    check("opening a favorite reuses handleUrl for normal entries and local snapshot for offline entries",
+          "DrawerFavorites.isSupportedUrl(favorite.url)" in open_body
+          and "if (favorite.offline) {" in open_body
+          and "openOfflineFavorite(favorite);" in open_body
+          and "handleUrl(webView, favorite.url, true)" in open_body
+          and "webView.loadUrl(favorite.url);" in open_body
+          and "OfflineStore.hasSnapshot(this, favorite.url)" in open_offline_body
+          and "OfflineStore.viewUrl(favorite.url)" in open_offline_body
+          and "webView.loadUrl(OfflineStore.viewUrl(favorite.url));" in open_offline_body)
 
     # --- 添加 / 去重 / 重命名 / 移除 ---------------------------------------
     add_fav_body = method_body(strip_comments(main_java), "addCurrentPageToFavorites")
@@ -468,10 +484,12 @@ def main():
           and (ROOT / "res" / "layout" / "dialog_rename_favorite.xml").exists()
           and 'android:maxLength="80"' in read(RENAME_LAYOUT)
           and 'android:id="@+id/favorite_rename_input"' in read(RENAME_LAYOUT))
-    check("remove saves the shortened list, plays FAVORITE_REMOVE and rebuilds",
+    check("remove saves the shortened list, deletes offline snapshot, plays FAVORITE_REMOVE and rebuilds",
           "DrawerFavorites.load(this)" in remove_body
           and "current.remove(index);" in remove_body
           and "DrawerFavorites.save(this, current);" in remove_body
+          and "if (removed.offline) {" in remove_body
+          and "OfflineStore.deleteSnapshot(this, removed.url);" in remove_body
           and "Haptics.play(this, Haptics.FAVORITE_REMOVE);" in remove_body
           and "rebuildDrawerMenu();" in remove_body)
 

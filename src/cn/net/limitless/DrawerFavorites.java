@@ -20,19 +20,33 @@ final class DrawerFavorites {
 
     private static final String JSON_TITLE = "title";
     private static final String JSON_URL = "url";
+    private static final String JSON_OFFLINE = "offline";
     private static final int MAX_TITLE_LENGTH = 80;
 
     static final class Favorite {
         final String title;
         final String url;
+        final boolean offline;
 
         Favorite(String title, String url) {
+            this(title, url, false);
+        }
+
+        Favorite(String title, String url, boolean offline) {
             this.title = title;
             this.url = url;
+            this.offline = offline;
         }
 
         Favorite withTitle(String newTitle) {
-            return new Favorite(cleanTitle(newTitle, url), url);
+            return new Favorite(cleanTitle(newTitle, url), url, offline);
+        }
+
+        Favorite withOffline(boolean value) {
+            if (offline == value) {
+                return this;
+            }
+            return new Favorite(title, url, value);
         }
     }
 
@@ -60,6 +74,9 @@ final class DrawerFavorites {
                     JSONObject item = new JSONObject();
                     item.put(JSON_TITLE, cleanTitle(favorite.title, favorite.url));
                     item.put(JSON_URL, favorite.url);
+                    if (favorite.offline) {
+                        item.put(JSON_OFFLINE, true);
+                    }
                     array.put(item);
                 } catch (JSONException e) {
                     // 格式错误的条目不能导致列表其余部分被丢弃。
@@ -138,7 +155,8 @@ final class DrawerFavorites {
                     continue;
                 }
                 String title = cleanTitle(item.optString(JSON_TITLE, ""), url);
-                favorites.add(new Favorite(title, url));
+                boolean offline = item.optBoolean(JSON_OFFLINE, false);
+                favorites.add(new Favorite(title, url, offline));
             }
         } catch (JSONException e) {
             // 数据损坏时显示空的收藏区，而不是让抽屉崩溃；
