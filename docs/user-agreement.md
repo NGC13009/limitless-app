@@ -7,6 +7,10 @@
 
 欢迎使用 limitless APP（以下简称“本应用”）。本应用由 NGC13009（以下简称“开发者”）开发并维护，是 limitless 网站（[https://limitless.net.cn/](https://limitless.net.cn/)，以下简称“本站”）的轻量 Android 客户端。
 
+关于 limitless APP：
+
+<a href="https://limitless.net.cn/?p=4960" class="card-link">Limitless APP – 一款小而美的limitless博客轻量客户端应用</a>
+
 请您在使用本应用前仔细阅读本协议。您下载、安装或使用本应用，即表示您已阅读并同意本协议的全部内容；如不同意本协议的任何内容，请停止使用并卸载本应用。
 
 ## 一、服务说明

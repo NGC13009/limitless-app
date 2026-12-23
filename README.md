@@ -299,3 +299,9 @@ NGC13009
 [GPLv3](LICENSE)
 
 [limitless © Copyright 2021~2027](https://limitless.net.cn/)
+
+用户协议：[limitless APP 用户协议](https://limitless.net.cn/?p=4961)，请以应用内部的为准。
+
+隐私协议：[limitless APP 隐私协议](https://limitless.net.cn/?p=4959)，请以应用内部的为准。
+
+GitHub: [NGC13009/limitless-app.git](https://github.com/NGC13009/limitless-app.git)
