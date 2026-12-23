@@ -3,11 +3,22 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.4`（versionCode 36）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.5`（versionCode 37）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
+
+## 1.0.5 的变化
+
+### 修复打开用户协议 / 隐私协议提示“无法打开页面”
+
+- **现象**：真机安装 1.0.4 后，从首次启动协议弹窗或设置页打开用户协议 / 隐私协议，页面进入错误页提示无法打开。
+- **根因**：1.0.4 的 `PrivacyActivity` 直接 `loadUrl("file:///android_asset/legal/*.html")`，并保持 `setAllowFileAccess(false)` 等 WebView 文件访问限制；真机 WebView 对该 `file://` 主框架加载失败触发 `onReceivedError`，显示错误页。另外 `handleUrl` 对 `file` scheme 返回 `true`（拦截导航），这条加载路径整体依赖 WebView 的 `file://` 策略。
+- **修复**：`PrivacyActivity` 改用合成 HTTPS 地址 `https://legal.limitless.local/privacy.html` / `https://legal.limitless.local/user-agreement.html` 加载，在 `PrivacyClient.shouldInterceptRequest` 中按白名单路径从 `getAssets()` 读取 `assets/legal/privacy.html` / `assets/legal/user-agreement.html`，返回 `text/html; utf-8` 且 `Cache-Control: no-store`（与离线缓存 `OfflineStore` 的合成地址思路一致），不再依赖 `file://`；`handleUrl` 放行该合成地址，`limitless.net.cn` 在线版本链接仍在当前 WebView 内打开，其他链接与 `mailto:` 仍交给系统浏览器。`setAllowFileAccess(false)` 等安全设置保持不变。
+- **验证**：`python3 tools/verify_legal_pages.py` **22/22 PASS**（更新校验合成 HTTPS URL、`shouldInterceptRequest` 从 assets 读取、白名单路径、`Cache-Control: no-store`、源码不含 `file:///` 加载）；`verify_app_info.py` **9/9**、`verify_update.py` **34/34**、`verify_haptics.py` **67/67**、`verify_drawer_favorites.py` **57/57**、`verify_edge_to_edge.py` **76/76**、`verify_gesture_drawer.py` **46/46**、`verify_offline_cache.py` **38/38**、`verify_image_metadata.py` 全通过、`verify_infinity_order.py` **57 checks PASS**。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.5` / `VERSION_CODE=37`；`dist/Limitless-1.0.5.apk`（307 526 字节，sha256 `4a30f0b5338d24fc67d7b0ecdee6dd0d64a64bc84f6b8aa7aca8d7eeff2e688f`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 37 / versionName 1.0.5、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过。`dist/version` 更新为 `v1.0.5` / `Limitless-1.0.5.apk` / `修复打开用户协议与隐私协议提示无法打开`。
+- **真机**：按用户要求，智能体未安装、未操控手机；由用户自行安装验证。
 
 ## 1.0.4 的变化
 

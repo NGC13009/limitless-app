@@ -14,6 +14,7 @@ import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -21,12 +22,17 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * 应用内协议阅读页：直接加载打包在 assets/legal/ 下的离线静态页面，
- * 不访问网络也不触碰主 WebView。首次运行时的同意对话框可以继续留在
- * 其后方，用户可以直接返回选择同意或拒绝。
+ * 应用内协议阅读页：通过合成 HTTPS 地址加载打包在 assets/legal/ 下的离线
+ * 静态页面（由 WebViewClient 拦截请求直接读取 assets，不访问网络，避免
+ * 依赖 WebView 对 file:// 的访问策略），也不触碰主 WebView。首次运行时的
+ * 同意对话框可以继续留在其后方，用户可以直接返回选择同意或拒绝。
  */
 public class PrivacyActivity extends Activity {
 
@@ -34,10 +40,11 @@ public class PrivacyActivity extends Activity {
     static final String DOCUMENT_PRIVACY = "privacy";
     static final String DOCUMENT_USER_AGREEMENT = "user_agreement";
 
+    private static final String LEGAL_HOST = "legal.limitless.local";
     private static final String PRIVACY_PAGE_URL =
-            "file:///android_asset/legal/privacy.html";
+            "https://legal.limitless.local/privacy.html";
     private static final String USER_AGREEMENT_PAGE_URL =
-            "file:///android_asset/legal/user-agreement.html";
+            "https://legal.limitless.local/user-agreement.html";
 
     private WebView webView;
     private ProgressBar progressBar;
@@ -172,6 +179,10 @@ public class PrivacyActivity extends Activity {
         scheme = scheme.toLowerCase(Locale.ROOT);
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
+            if (assetPathForUrl(uri) != null) {
+                // 内置协议页的合成 HTTPS 地址始终交给 WebView（由 shouldInterceptRequest 提供内容）。
+                return false;
+            }
             if (isSiteHost(uri.getHost())) {
                 // 在线版本链接留在本页 WebView 内查看，保持应用内浏览与返回栈。
                 String target = "http".equals(scheme)
@@ -217,6 +228,21 @@ public class PrivacyActivity extends Activity {
         }
         host = host.toLowerCase(Locale.ROOT);
         return host.equals("limitless.net.cn") || host.endsWith(".limitless.net.cn");
+    }
+
+    private static String assetPathForUrl(Uri uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())
+                || !LEGAL_HOST.equalsIgnoreCase(uri.getHost())) {
+            return null;
+        }
+        String path = uri.getPath();
+        if ("/privacy.html".equals(path)) {
+            return "legal/privacy.html";
+        }
+        if ("/user-agreement.html".equals(path)) {
+            return "legal/user-agreement.html";
+        }
+        return null;
     }
 
     private void applySystemBars() {
@@ -265,6 +291,27 @@ public class PrivacyActivity extends Activity {
     }
 
     private class PrivacyClient extends WebViewClient {
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (request == null || request.getUrl() == null) {
+                return null;
+            }
+            String assetPath = assetPathForUrl(request.getUrl());
+            if (assetPath == null) {
+                return null;
+            }
+            try {
+                InputStream stream = PrivacyActivity.this.getAssets().open(assetPath);
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Cache-Control", "no-store");
+                headers.put("Content-Type", "text/html; charset=utf-8");
+                return new WebResourceResponse("text/html", "utf-8", 200, "OK",
+                        headers, stream);
+            } catch (IOException e) {
+                return null;
+            }
+        }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

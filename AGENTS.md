@@ -52,6 +52,12 @@
 - 收藏：`DrawerFavorites.Favorite` 新增 `offline` 布尔值，JSON 只在 true 时写 `"offline":true`（旧数据兼容）；`withTitle` 保留 offline；`addFavoriteRow` 离线用 `ic_menu_offline` 其余用 `ic_menu_bookmark`；删除收藏先保存列表再 `OfflineStore.deleteSnapshot`（不额外确认）；缓存成功升级现有普通收藏并保留自定义标题，已离线则更新并提示“已更新离线缓存”；捕获失败不修改收藏。
 - 注意：离线页无脚本，`PageInsetScript`/`WebHaptics` 由应用 `evaluateJavascript` 注入仍生效；页面自身交互（折叠块、代码复制按钮、背景切换、评论表单）离线后失效，视频/iframe 不内联，WebGL 背景不保留动画。这些是“静态单文件保真”的刻意取舍，不要把它改成保留全部页面脚本（会导致离线请求、公式/图表重复渲染和高度不确定）。修改捕获逻辑后务必用 `python3 tools/verify_offline_cache.py`（含 JS `node --check` 与 `OfflineStoreTest`），并重新用真实测试页 `?p=4952`（公式+Mermaid）和 `?p=4905`（quote 样式+懒加载）离线加载对比。
 
+## 内置协议页（用户协议 / 隐私协议）
+
+- `assets/legal/privacy.html` / `user-agreement.html` 由 `PrivacyActivity` 通过合成 HTTPS 地址 `https://legal.limitless.local/privacy.html` / `user-agreement.html` 加载，再由 `PrivacyClient.shouldInterceptRequest` 从 `getAssets()` 返回 `text/html; utf-8` 且 `Cache-Control: no-store`，不是联网页面。
+- **不要改回 `file:///android_asset/...`**：真机上 1.0.4 在 `setAllowFileAccess(false)` 等 WebView 文件策略下打开协议页会进入错误页（提示“无法打开页面”）；合成地址 + 拦截与 `OfflineStore` 离线快照同一套思路，不依赖 WebView 的 `file://` 访问策略。`shouldOverrideUrlLoading` 对合成地址返回 false 放行，对 `limitless.net.cn` 在线链接仍在当前 WebView 内打开。
+- 修改后跑 `python3 tools/verify_legal_pages.py`（校验 assets 打包、离线自包含、合成 URL 与 `shouldInterceptRequest` 映射、入口与在线链接处理）。
+
 ## 全面屏：透明系统栏 + 页面四边安全 inset
 
 - 主界面 `MainActivity` 全程 edge-to-edge：API 30+ `window.setDecorFitsSystemWindows(false)`，API 26–29 `SYSTEM_UI_FLAG_LAYOUT_STABLE | LAYOUT_FULLSCREEN | LAYOUT_HIDE_NAVIGATION`；`setStatusBarColor/setNavigationBarColor(Color.TRANSPARENT)`，API 29+ 关闭 `setStatusBarContrastEnforced(false)` / `setNavigationBarContrastEnforced(false)`，API 28+ 去导航栏分割线并 `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`。**不要**再把主题色或 `applyBarTint()` 里的状态栏/导航栏颜色设回不透明色，否则上下白边/色条回归。

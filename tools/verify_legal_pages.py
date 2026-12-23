@@ -6,7 +6,8 @@
   * 静态页面使用 limitless 卡片风格（#efefef 背景、白色圆角卡片、#1e1e1e 边框），
     不引用外部脚本、样式表或图片，可完全离线打开；
   * 首次启动对话框与设置「其他」栏都提供用户协议、隐私协议两个入口；
-  * PrivacyActivity 通过 file:///android_asset/legal/ 本地加载，不再跳转网页；
+  * PrivacyActivity 通过合成 HTTPS 地址加载，并在 shouldInterceptRequest 中
+    从 assets/legal/ 返回页面内容，不依赖 file:// 策略也不跳转网页；
   * build.sh 将 assets 目录打包进 APK。
 
 在项目根目录运行：
@@ -167,9 +168,17 @@ def main():
           and "PrivacyActivity.DOCUMENT_PRIVACY" in main_java
           and "UNDERLINE_TEXT_FLAG" in main_java)
 
-    check("legal reader loads bundled asset pages instead of website URLs",
-          "file:///android_asset/legal/privacy.html" in privacy_java
-          and "file:///android_asset/legal/user-agreement.html" in privacy_java
+    check("legal reader serves bundled asset pages through synthetic HTTPS URLs",
+          "https://legal.limitless.local/privacy.html" in privacy_java
+          and "https://legal.limitless.local/user-agreement.html" in privacy_java
+          and '"legal/privacy.html"' in privacy_java
+          and '"legal/user-agreement.html"' in privacy_java
+          and "shouldInterceptRequest" in privacy_java
+          and "getAssets().open(assetPath)" in privacy_java
+          and 'headers.put("Cache-Control", "no-store")' in privacy_java
+          and 'new WebResourceResponse("text/html", "utf-8", 200, "OK"' in privacy_java
+          and "assetPathForUrl(uri) != null" in privacy_java
+          and "file:///" not in privacy_java
           and "limitless.net.cn/?p=37" not in privacy_java
           and "DOCUMENT_USER_AGREEMENT" in privacy_java
           and "setTitle(titleRes)" in privacy_java)
