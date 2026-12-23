@@ -78,6 +78,7 @@ public class MainActivity extends Activity
 
     private static final String TAG = "Limitless";
     private static final String STATE_URL = "last_url";
+    static final String EXTRA_OPEN_URL = "open_url";
     private static final int REQUEST_FILE_CHOOSER = 1001;
 
     private static final int SCROLL_TRIGGER_DP = 12;
@@ -275,6 +276,10 @@ public class MainActivity extends Activity
             if (saved != null && !saved.isEmpty() && !saved.startsWith("about:")) {
                 startUrl = saved;
             }
+        }
+        String requested = takeOpenUrl(getIntent());
+        if (requested != null) {
+            startUrl = requested;
         }
         lastUrl = startUrl;
 
@@ -2415,9 +2420,10 @@ public class MainActivity extends Activity
         scheme = scheme.toLowerCase(Locale.ROOT);
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
-            if (isSiteHost(uri.getHost())) {
-                if ("http".equals(scheme)) {
-                    view.loadUrl(uri.buildUpon().scheme("https").build().toString());
+            String siteUrl = normalizeSiteUrl(url);
+            if (siteUrl != null) {
+                if (!siteUrl.equals(url)) {
+                    view.loadUrl(siteUrl);
                     return true;
                 }
                 return false;
@@ -2439,12 +2445,55 @@ public class MainActivity extends Activity
         return true;
     }
 
-    private static boolean isSiteHost(String host) {
+    static String normalizeSiteUrl(String url) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        Uri uri = Uri.parse(url);
+        String scheme = uri.getScheme();
+        if (scheme == null) {
+            return null;
+        }
+        scheme = scheme.toLowerCase(Locale.ROOT);
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            return null;
+        }
+        if (!isSiteHost(uri.getHost())) {
+            return null;
+        }
+        if ("http".equals(scheme)) {
+            return uri.buildUpon().scheme("https").build().toString();
+        }
+        return url;
+    }
+
+    static boolean isSiteHost(String host) {
         if (host == null) {
             return false;
         }
         host = host.toLowerCase(Locale.ROOT);
         return host.equals("limitless.net.cn") || host.endsWith(".limitless.net.cn");
+    }
+
+    static void openUrlInApp(Activity activity, String url) {
+        if (activity == null || url == null || url.isEmpty()) {
+            return;
+        }
+        Intent intent = new Intent(activity, MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra(EXTRA_OPEN_URL, url);
+        activity.startActivity(intent);
+    }
+
+    private static String takeOpenUrl(Intent intent) {
+        if (intent == null) {
+            return null;
+        }
+        String url = intent.getStringExtra(EXTRA_OPEN_URL);
+        if (url != null) {
+            intent.removeExtra(EXTRA_OPEN_URL);
+        }
+        return normalizeSiteUrl(url);
     }
 
     private int dp(float value) {
@@ -2476,6 +2525,33 @@ public class MainActivity extends Activity
         applyAppearance();
         applyBarTint();
         super.onResume();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String target = takeOpenUrl(intent);
+        if (target == null) {
+            return;
+        }
+        lastUrl = target;
+        failedUrl = null;
+        loadFailed = false;
+        hideErrorView();
+        boolean hadDrawer = drawerOpen || drawerOpening || drawerClosing;
+        closeDrawerImmediately();
+        if (hadDrawer) {
+            menuButton.setMenuOpen(false, true);
+        }
+        if (!AppSettings.isPrivacyAgreed(this) || !pageLoadStarted) {
+            // 尚未同意协议或首屏尚未开始加载：lastUrl 已更新，等同意/开屏结束后的
+            // 串行加载直接打开目标页面；同意前绝不发起网络请求。
+            return;
+        }
+        if (webView != null) {
+            webView.loadUrl(target);
+        }
     }
 
     @Override

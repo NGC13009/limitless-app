@@ -261,13 +261,23 @@ public class PrivacyActivity extends Activity {
         @Override
         public void onClick(View widget) {
             Haptics.play(PrivacyActivity.this, Haptics.LINK);
-            openExternal(url);
+            openLink(url);
         }
 
         @Override
         public void updateDrawState(TextPaint ds) {
             ds.setUnderlineText(false);
         }
+    }
+
+    private void openLink(String url) {
+        String siteUrl = MainActivity.normalizeSiteUrl(url);
+        if (siteUrl != null) {
+            MainActivity.openUrlInApp(this, siteUrl);
+            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+            return;
+        }
+        openExternal(url);
     }
 
     private void openExternal(String url) {

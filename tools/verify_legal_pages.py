@@ -6,8 +6,9 @@
     不使用 assets/），且不再有遗留 HTML 页面或 assets 目录；
   * 协议正文包含必要条款、权限表与在线版本链接；
   * 首次启动对话框与设置「其他」栏都提供用户协议、隐私协议两个入口；
-  * PrivacyActivity 完全使用原生 TextView 渲染 Markdown，不创建 WebView、不联网，
-    链接通过 ACTION_VIEW 交给系统浏览器打开；
+  * PrivacyActivity 完全使用原生 TextView 渲染 Markdown，不创建 WebView、不联网；
+    协议中的本站链接通过 MainActivity 在应用内 WebView 打开，站外链接与 mailto
+    通过 ACTION_VIEW 交给系统浏览器打开；
   * LegalMarkdown 解析器在宿主机上通过 javac/java 测试（含两份真实协议）；
   * build.sh 通过 res 打包 raw 资源。
 
@@ -185,6 +186,26 @@ def main():
           and '"http".equals(scheme)' in privacy_java
           and '"https".equals(scheme)' in privacy_java
           and '"mailto".equals(scheme)' in privacy_java)
+    check("own-site legal links open in the in-app WebView via MainActivity",
+          "openLink(url);" in privacy_java
+          and "MainActivity.normalizeSiteUrl(url)" in privacy_java
+          and "MainActivity.openUrlInApp(this, siteUrl)" in privacy_java
+          and "isSiteHost" not in privacy_java
+          and 'static final String EXTRA_OPEN_URL = "open_url"' in main_java
+          and "static void openUrlInApp(Activity activity, String url)" in main_java
+          and "FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP"
+          in main_java
+          and "private static String takeOpenUrl(Intent intent)" in main_java
+          and "static String normalizeSiteUrl(String url)" in main_java
+          and "String requested = takeOpenUrl(getIntent());" in main_java
+          and "protected void onNewIntent(Intent intent)" in main_java
+          and "setIntent(intent);" in main_java
+          and "webView.loadUrl(target);" in main_java
+          and "!AppSettings.isPrivacyAgreed(this) || !pageLoadStarted"
+          in main_java
+          and 'host.equals("limitless.net.cn")'
+          in main_java
+          and 'host.endsWith(".limitless.net.cn")' in main_java)
     check("legal reader back button plays navigation haptic",
           "Haptics.play(this, Haptics.NAV_BACK);" in privacy_java
           and "finish();" in privacy_java)

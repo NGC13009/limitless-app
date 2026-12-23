@@ -3,11 +3,21 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.7`（versionCode 39）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.8`（versionCode 40）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
+
+## 1.0.8 的变化
+
+### 协议页中的本站链接改为应用内打开
+
+- `PrivacyActivity` 的协议链接点击统一走 `openLink(url)`：先由 `MainActivity.normalizeSiteUrl(url)` 判断，若为本站（`limitless.net.cn` 及子域，`http` 自动升级为 `https`）则通过 `MainActivity.openUrlInApp(this, siteUrl)` 发起带 `EXTRA_OPEN_URL` 的 Intent（`FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP`），回到主界面的 WebView 打开；站外链接与 `mailto:` 保持 `openExternal` 的 `ACTION_VIEW` 交给系统浏览器/邮件应用。`isSiteHost` 只在 `MainActivity` 定义一份，`PrivacyActivity` 不再复制站点判断。
+- `MainActivity` 新增 `EXTRA_OPEN_URL`、`normalizeSiteUrl`、`openUrlInApp`、`takeOpenUrl` 与 `onNewIntent`：已有实例收到 Intent 时更新 `lastUrl`、清理错误页/抽屉；若已同意协议且首屏已开始加载（`pageLoadStarted`），直接在 `webView.loadUrl(target)` 打开；若尚未同意协议或首屏尚未开始加载（例如首次启动协议弹窗期间、或开屏串行流程未结束），只更新 `lastUrl`，等用户同意或开屏结束后按原有串行流程加载，保证同意前绝不发起网络请求。`onCreate` 也消费 `EXTRA_OPEN_URL`（覆盖恢复的 `lastUrl`），`handleUrl` 复用 `normalizeSiteUrl`。
+- 同步更新 `README.md`、`AGENTS.md` 与 `tools/verify_legal_pages.py`（新增“本站链接通过 MainActivity 应用内 WebView 打开”校验，**35/35 PASS**）。
+- **验证**：`verify_app_info.py` **9/9 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **57/57 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（仍是 Windows JDK 17 `javap` CRLF 导致 `MainActivity` 字节码检查的环境误报，源码检查与其余项全部 PASS）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.8` / `VERSION_CODE=40`；`dist/Limitless-1.0.8.apk`（307 526 字节，sha256 `605657787258b50801241dd463a9eaac62dd8772f0d31e9f35779c7b0900f10e`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`dist/version` 更新为 `v1.0.8` / `Limitless-1.0.8.apk` / `协议页本站链接改为应用内打开`。
 
 ## 1.0.7 的变化
 
