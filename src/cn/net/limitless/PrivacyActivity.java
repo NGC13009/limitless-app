@@ -3,7 +3,6 @@ package cn.net.limitless;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
@@ -25,19 +24,34 @@ import android.widget.Toast;
 import java.util.Locale;
 
 /**
- * 应用内隐私政策阅读页。打开此页面不会触碰主 WebView，因此首次运行时的
- * 同意对话框可以继续留在其后方，用户可以直接返回选择同意或拒绝。
+ * 应用内协议阅读页：直接加载打包在 assets/legal/ 下的离线静态页面，
+ * 不访问网络也不触碰主 WebView。首次运行时的同意对话框可以继续留在
+ * 其后方，用户可以直接返回选择同意或拒绝。
  */
 public class PrivacyActivity extends Activity {
 
-    static final String PAGE_URL = "https://limitless.net.cn/?p=37";
+    static final String EXTRA_DOCUMENT = "legal_document";
+    static final String DOCUMENT_PRIVACY = "privacy";
+    static final String DOCUMENT_USER_AGREEMENT = "user_agreement";
+
+    private static final String PRIVACY_PAGE_URL =
+            "file:///android_asset/legal/privacy.html";
+    private static final String USER_AGREEMENT_PAGE_URL =
+            "file:///android_asset/legal/user-agreement.html";
 
     private WebView webView;
     private ProgressBar progressBar;
     private View errorView;
     private TextView errorMessageView;
-    private String failedUrl = PAGE_URL;
+    private String pageUrl = PRIVACY_PAGE_URL;
+    private String failedUrl = PRIVACY_PAGE_URL;
     private boolean loadFailed;
+
+    static void start(Activity activity, String document) {
+        Intent intent = new Intent(activity, PrivacyActivity.class);
+        intent.putExtra(EXTRA_DOCUMENT, document);
+        activity.startActivity(intent);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,10 +59,21 @@ public class PrivacyActivity extends Activity {
         setContentView(R.layout.activity_privacy);
         applySystemBars();
 
+        Intent intent = getIntent();
+        String document = intent != null ? intent.getStringExtra(EXTRA_DOCUMENT) : null;
+        boolean userAgreement = DOCUMENT_USER_AGREEMENT.equals(document);
+        pageUrl = userAgreement ? USER_AGREEMENT_PAGE_URL : PRIVACY_PAGE_URL;
+        failedUrl = pageUrl;
+        int titleRes = userAgreement
+                ? R.string.user_agreement_title : R.string.privacy_title;
+        setTitle(titleRes);
+
         webView = findViewById(R.id.privacy_webview);
         progressBar = findViewById(R.id.privacy_progress);
         errorView = findViewById(R.id.privacy_error);
         errorMessageView = findViewById(R.id.privacy_error_message);
+        TextView pageTitle = findViewById(R.id.privacy_page_title);
+        pageTitle.setText(titleRes);
 
         findViewById(R.id.privacy_back).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -65,7 +90,7 @@ public class PrivacyActivity extends Activity {
         });
 
         configureWebView();
-        webView.loadUrl(PAGE_URL);
+        webView.loadUrl(pageUrl);
     }
 
     private void configureWebView() {
@@ -98,7 +123,7 @@ public class PrivacyActivity extends Activity {
         cookies.setAcceptThirdPartyCookies(webView, true);
         WebHaptics.attach(webView, this);
 
-        webView.setBackgroundColor(Color.WHITE);
+        webView.setBackgroundColor(getColor(R.color.splash_bg));
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setSaveEnabled(false);
         webView.setWebViewClient(new PrivacyClient());
@@ -127,7 +152,7 @@ public class PrivacyActivity extends Activity {
     }
 
     private void retryLoad() {
-        String target = failedUrl != null && !failedUrl.isEmpty() ? failedUrl : PAGE_URL;
+        String target = failedUrl != null && !failedUrl.isEmpty() ? failedUrl : pageUrl;
         errorView.setVisibility(View.GONE);
         loadFailed = false;
         progressBar.setProgress(0);
@@ -148,12 +173,19 @@ public class PrivacyActivity extends Activity {
 
         if ("http".equals(scheme) || "https".equals(scheme)) {
             if (isSiteHost(uri.getHost())) {
-                if ("http".equals(scheme)) {
-                    view.loadUrl(uri.buildUpon().scheme("https").build().toString());
-                    return true;
+                // 在线版本链接留在本页 WebView 内查看，保持应用内浏览与返回栈。
+                String target = "http".equals(scheme)
+                        ? uri.buildUpon().scheme("https").build().toString()
+                        : url;
+                if (view != null) {
+                    view.loadUrl(target);
                 }
-                return false;
+                return true;
             }
+            openExternal(url);
+            return true;
+        }
+        if ("mailto".equals(scheme)) {
             openExternal(url);
             return true;
         }

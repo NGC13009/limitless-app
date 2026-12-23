@@ -2049,7 +2049,12 @@ public class MainActivity extends Activity
     }
 
     private void openPrivacyPage() {
-        startActivity(new Intent(this, PrivacyActivity.class));
+        PrivacyActivity.start(this, PrivacyActivity.DOCUMENT_PRIVACY);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
+    private void openUserAgreementPage() {
+        PrivacyActivity.start(this, PrivacyActivity.DOCUMENT_USER_AGREEMENT);
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
@@ -2089,6 +2094,16 @@ public class MainActivity extends Activity
         dialog.setCanceledOnTouchOutside(false);
         privacyDialog = dialog;
 
+        TextView userAgreementLink = dialog.findViewById(R.id.user_agreement_link);
+        userAgreementLink.setPaintFlags(userAgreementLink.getPaintFlags()
+                | Paint.UNDERLINE_TEXT_FLAG);
+        userAgreementLink.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Haptics.play(MainActivity.this, Haptics.LINK);
+                openUserAgreementPage();
+            }
+        });
         TextView link = dialog.findViewById(R.id.privacy_link);
         link.setPaintFlags(link.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
         link.setOnClickListener(new View.OnClickListener() {

@@ -157,6 +157,14 @@ public class SettingsActivity extends Activity {
             }
         });
 
+        findViewById(R.id.settings_user_agreement_row).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Haptics.play(SettingsActivity.this, Haptics.TAP);
+                openUserAgreementPage();
+            }
+        });
+
         findViewById(R.id.settings_privacy_row).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -508,8 +516,13 @@ public class SettingsActivity extends Activity {
                 .show();
     }
 
+    private void openUserAgreementPage() {
+        PrivacyActivity.start(this, PrivacyActivity.DOCUMENT_USER_AGREEMENT);
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
+    }
+
     private void openPrivacyPage() {
-        startActivity(new Intent(this, PrivacyActivity.class));
+        PrivacyActivity.start(this, PrivacyActivity.DOCUMENT_PRIVACY);
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 

@@ -3,11 +3,33 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.3`（versionCode 35）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.4`（versionCode 36）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
-- 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 288 KB
+- 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
+
+## 1.0.4 的变化
+
+### 用户协议与隐私协议内置离线页面
+
+- 首次启动的协议提示弹窗标题改为“用户协议与隐私协议”，正文说明继续前需阅读并同意《用户协议》和《隐私协议》，并提供“查看完整《用户协议》”与“查看完整《隐私协议》”两个下划线入口；设置页“其他”分区在“应用备案信息”下方、“隐私协议”上方新增“用户协议”行。
+- 新增协议 Markdown 源文件 `docs/user-agreement.md`、`docs/privacy-policy.md`；`tools/build_legal_pages.py` 按 limitless 网站“浅灰底 + 白色圆角卡片 + 近黑描边 + 柔和阴影”卡片风格编译为自包含离线页面 `assets/legal/user-agreement.html`、`assets/legal/privacy.html`（不引用外部脚本、样式表、字体或图片，页面无脚本）。`build.sh` 在 `aapt2 link` 时增加 `-A "$ROOT/assets"` 将页面打包进 APK。
+- `PrivacyActivity` 改为通过 `DOCUMENT_PRIVACY` / `DOCUMENT_USER_AGREEMENT` 选择 `file:///android_asset/legal/privacy.html` / `file:///android_asset/legal/user-agreement.html` 本地加载，标题随协议切换；背景色与 WebView 底色改为 `@color/splash_bg`。协议页顶部“在线版本”等 `limitless.net.cn` 链接在当前 WebView 内继续打开（自动将 HTTP 升级为 HTTPS），其他站外链接与 `mailto:` 交给系统浏览器；首次启动对话框留在其后方，返回后仍可重新选择同意或拒绝。
+- README 顶部补充 README / 用户协议 / 隐私协议在线页面链接及“在线版本仅供参考，以应用内版本为准”的说明，并补充协议页功能与文档更新流程；新增 `tools/verify_legal_pages.py` 校验协议源文件、编译产物风格与集成入口。另无损剥离 `preview/screenshot.jpg` 的 EXIF 段（逐像素校验不变），使图片元数据校验通过。
+
+### 应用备案信息显示 ICP 备案号
+
+- 设置页“其他”分区的“应用备案信息”行位于“用户协议”上方；点击播放 `TAP` 并弹出标题为“应用备案信息”的对话框，内容为“ICP备案信息：陕ICP备2026018470号-2A”与“公安备案信息：正在备案中”，不再显示“应用正在备案中。”。
+- ICP 备案号为 `StyleSpan(Typeface.BOLD)` + `ClickableSpan`（保持无下划线），点击播放 `Haptics.LINK` 并通过 `ACTION_VIEW` 打开 `https://beian.miit.gov.cn/`，无可用浏览器时提示 `no_app_for_link`；关闭按钮复用“关闭”并播放 `TAP`。README 合规性章节同步列出 ICP 备案号与公安备案状态。
+
+### 验证与构建（1.0.4）
+
+- `python3 tools/verify_legal_pages.py` **22/22 PASS**（协议源文件与离线 HTML 存在、自包含且符合 limitless 卡片风格、两组协议入口与标题、在线版本链接、本地 asset 加载与 WebView 内打开站内链接、`build.sh` 打包 `assets`）；重新运行 `python3 tools/build_legal_pages.py` 生成的产物与提交内容一致。
+- `python3 tools/verify_app_info.py` **9/9 PASS**；`verify_drawer_favorites.py` **57/57 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **84 PASS / 0 FAIL**（含 `MainActivity$1`/`$2` 字节码检查）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.4` / `VERSION_CODE=36`；`dist/Limitless-1.0.4.apk`（307 526 字节，sha256 `c72c6914409ffc1ad7723127cbea0a53228fd873c8945fa264e4458fa9e63c66`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 36 / versionName 1.0.4、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过。`dist/version` 更新为 `v1.0.4` / `Limitless-1.0.4.apk` / `新增内置离线用户协议与隐私协议，应用备案信息显示ICP备案号`，APK 与 `dist/version` 已上传至 `https://limitless.net.cn/forDown/LAPP/`。
+- **版本控制**：已提交并推送 `main`，打 `v1.0.4` 标签并推送。
+- **真机**：按用户要求，智能体未安装、未操控手机；由用户自行安装验证。
 
 ## 1.0.3 的变化
 
@@ -754,7 +776,7 @@ Android 侧载只要求 APK 有签名，不要求公共 CA 信任；同一包名
 SHA-256：892d6ac9164e7692be0d78b77efaf90f3a7946888bfe09c9fdca2284cf0eea9d
 ```
 
-签名材料在 `signing/`（已 gitignore，不随源码包发布）：
+签名材料在 `signing/`（已 gitignore，不随仓库发布）：
 
 ```text
 signing/lapp-cert/lapp.pfx   # 当前使用的 PKCS#12，别名 1，空密码

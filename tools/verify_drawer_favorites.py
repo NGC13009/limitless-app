@@ -361,12 +361,12 @@ def main():
           and "MAX_TITLE_LENGTH" in clean_title_body
           and 'JSONException' in favorites_java)
     privacy = string_value("privacy_body") or ""
-    check("privacy intro says 欢迎使用 limitless APP and drops the SDK sentence",
+    check("privacy intro says 欢迎使用 limitless APP and asks for both agreements",
           privacy.startswith("欢迎使用 limitless APP。\\n\\n打开网页后，limitless.net.cn")
           and "轻量客户端" not in privacy
           and "第三方 SDK" not in privacy
           and "不接入广告" not in privacy
-          and "继续前，请阅读并同意《隐私协议》。" in privacy)
+          and "继续前，请阅读并同意《用户协议》和《隐私协议》。" in privacy)
     check("web navigation gesture explanation uses the initial-page sentence",
           string_value("settings_gesture_web")
           == "<b>网页前进/后退</b>：左滑前进、右滑后退；当在最初页面时，右滑打开左侧菜单。")

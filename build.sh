@@ -66,6 +66,7 @@ echo "[2/6] aapt2 link"
 aapt2 link -o "$BUILD/unsigned.apk" \
     -I "$COMPILE_PLATFORM_JAR" \
     --manifest AndroidManifest.xml \
+    -A "$ROOT/assets" \
     "$BUILD/res.zip" \
     --java "$BUILD/gen" \
     --min-sdk-version 26 \

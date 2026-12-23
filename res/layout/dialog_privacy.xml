@@ -20,7 +20,7 @@
         android:layout_marginTop="4dp"
         android:fontFamily="sans-serif-medium"
         android:gravity="center"
-        android:text="@string/privacy_title"
+        android:text="@string/legal_prompt_title"
         android:textColor="@color/ink"
         android:textSize="20sp" />
 
@@ -34,10 +34,25 @@
         android:textSize="14sp" />
 
     <TextView
-        android:id="@+id/privacy_link"
+        android:id="@+id/user_agreement_link"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="center"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:text="@string/user_agreement_link"
+        android:textColor="@color/ink"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/privacy_link"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
         android:clickable="true"
         android:focusable="true"
         android:fontFamily="sans-serif-medium"

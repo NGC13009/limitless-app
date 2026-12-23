@@ -76,10 +76,13 @@ def main():
           == "公安备案信息：正在备案中")
     other = settings_layout.find('android:text="@string/settings_section_other"')
     row = settings_layout.find('android:id="@+id/settings_app_filing_row"')
+    user_agreement = settings_layout.find(
+        'android:id="@+id/settings_user_agreement_row"')
     privacy = settings_layout.find('android:id="@+id/settings_privacy_row"')
     about_row = settings_layout.find('android:id="@+id/settings_about_row"')
-    check("filing row is placed above privacy in the Other section",
-          other >= 0 and row > other and privacy > row and about_row > privacy
+    check("filing row is placed above user agreement and privacy in the Other section",
+          other >= 0 and row > other and user_agreement > row
+          and privacy > user_agreement and about_row > privacy
           and 'android:text="@string/settings_app_filing"' in settings_layout)
     check("filing row opens a TAP-haptic dialog with the filing content",
           "R.id.settings_app_filing_row" in settings_java

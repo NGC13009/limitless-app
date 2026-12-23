@@ -91,7 +91,10 @@
     <string name="about_url_copied">已复制网址链接文本</string>
 
     <string name="privacy_title">隐私协议</string>
-    <string name="privacy_body">欢迎使用 limitless APP。\n\n打开网页后，limitless.net.cn 可能会按照其隐私政策处理访问信息（例如 IP 地址、Cookie 和设备信息）。继续前，请阅读并同意《隐私协议》。</string>
+    <string name="user_agreement_title">用户协议</string>
+    <string name="legal_prompt_title">用户协议与隐私协议</string>
+    <string name="privacy_body">欢迎使用 limitless APP。\n\n打开网页后，limitless.net.cn 可能会按照其隐私协议处理访问信息（例如 IP 地址、Cookie 和设备信息）。继续前，请阅读并同意《用户协议》和《隐私协议》。</string>
+    <string name="user_agreement_link">查看完整《用户协议》</string>
     <string name="privacy_link">查看完整《隐私协议》</string>
     <string name="privacy_disagree">不同意</string>
     <string name="privacy_agree">同意并继续</string>

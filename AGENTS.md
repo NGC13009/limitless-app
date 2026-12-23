@@ -73,8 +73,8 @@
 - **注释/说明里不要用具体版本号标记当前行为或历史来源**（例如“从 x.y.z 起…”）：版本号重置过，旧版本号不代表当前代码；改用“当前/旧速度/旧基线/历史快照”或直接描述行为。确需复跑历史基线时再引用 git 提交/标签本身。
 - **版本号唯一真相源是 `version.properties`**（`VERSION_CODE` / `VERSION_NAME`）。`build.sh` 读取它并把 `--version-code/--version-name` 传给 `aapt2 link`；`AndroidManifest.xml` **不要**再写 `android:versionCode` / `android:versionName`（显式值会覆盖命令行参数，造成两处不同步）。应用内版本统一用 `AppInfo.versionName(context)` 从 PackageManager 读取，不要在 Java / 字符串资源里再写一份。发布前改 `version.properties`，再跑 `aapt2 dump badging dist/Limitless-<版本>.apk` 核对实际版本号。
 - 构建：`./build.sh`，产物在 `dist/`；同一线版本必须用同一把私钥签名才能覆盖安装。
-- **当前签名（LAPPCERT）**：`build.sh` 默认使用 `signing/lapp-cert/lapp.pfx`（PKCS12，别名 `1`，空密码，读取空的 `signing/lapp-cert/keystore-password.txt`）。证书 RSA 2048，主题 `CN=app.limitless.net.cn`，签发者 `LCA limitless Global Root CA 4`，有效期 2026-12-19 08:52 UTC 至 2046-12-14 08:52 UTC（7300 天 = 20×365 天，比完整 20 年少 5 天），SHA-256 `892d6ac9164e7692be0d78b77efaf90f3a7946888bfe09c9fdca2284cf0eea9d`。`lapp.key` / `lapp.pem` 含未加密私钥，整个 `signing/` 不入库、不进源码包；旧线版本已发布的 APK 使用旧的自签密钥（指纹 `9a133ce0…`），该旧密钥已清理。换证书后签名不同，旧版本必须先卸载再安装，不能覆盖升级。
-- 每次发布：更新 `DEVNOTES.md`（版本号、变更、验证情况、安装文件名），功能或使用说明变化时同步更新 `README.md`，更新 `Limitless-source-<版本>.zip`（包含 `AndroidManifest.xml README.md DEVNOTES.md build.sh AGENTS.md LICENSE version.properties src res assets-src preview tools`），并把 APK 与源码 zip 复制到 `/sdcard/Download/DSH-Go/`。
+- **当前签名（LAPPCERT）**：`build.sh` 默认使用 `signing/lapp-cert/lapp.pfx`（PKCS12，别名 `1`，空密码，读取空的 `signing/lapp-cert/keystore-password.txt`）。证书 RSA 2048，主题 `CN=app.limitless.net.cn`，签发者 `LCA limitless Global Root CA 4`，有效期 2026-12-19 08:52 UTC 至 2046-12-14 08:52 UTC（7300 天 = 20×365 天，比完整 20 年少 5 天），SHA-256 `892d6ac9164e7692be0d78b77efaf90f3a7946888bfe09c9fdca2284cf0eea9d`。`lapp.key` / `lapp.pem` 含未加密私钥，整个 `signing/` 不入库；旧线版本已发布的 APK 使用旧的自签密钥（指纹 `9a133ce0…`），该旧密钥已清理。换证书后签名不同，旧版本必须先卸载再安装，不能覆盖升级。
+- 每次发布：更新 `DEVNOTES.md`（版本号、变更、验证情况、安装文件名），功能或使用说明变化时同步更新 `README.md`，并把 APK 复制到 `/sdcard/Download/DSH-Go/`；无需打包源码 ZIP。
 
 ## 设置、手势与许可证
 
