@@ -3,11 +3,24 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.6`（versionCode 38）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.7`（versionCode 39）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
+
+## 1.0.7 的变化
+
+### 协议正文改放 res/raw（与「关于」页 GPLv3 同路径），修复真机内容加载失败
+
+- **现象**：真机安装 1.0.6 后打开用户协议页面，标题栏正常但正文显示“协议内容加载失败，请重新安装应用。”，即 `PrivacyActivity.readAsset` 从 `getAssets().open("legal/user-agreement.md")` 读取时抛出了 `IOException`。
+- **根因**：1.0.6 虽然已经把 APK 内的 `assets/legal/*.md` 打包进去（本地解包可见），但真机上 `getAssets().open(...)` 读取失败；这也解释了 1.0.5 中 `shouldInterceptRequest` 从 `getAssets().open(...)` 读取失败后返回 `null`、WebView 转而请求网络并显示“请检查网络连接后重试”。1.0.4 的 `file:///android_asset/` 同样依赖 assets。按用户建议改用「关于」页 GPLv3 的同款做法：把协议正文放进 `res/raw/`，用 `getResources().openRawResource(...)` 读取。
+- **改动**：
+  - `tools/build_legal_pages.py` 改为将 `docs/user-agreement.md` / `docs/privacy-policy.md` 原样同步为 `res/raw/legal_user_agreement.txt` / `res/raw/legal_privacy.txt`；删除 `assets/` 目录；`build.sh` 移除 `-A "$ROOT/assets"`。
+  - `PrivacyActivity` 改为根据 `DOCUMENT_USER_AGREEMENT` 选择 `R.raw.legal_user_agreement` / `R.raw.legal_privacy`，通过 `getResources().openRawResource(resId)` 以 UTF-8 读取，再交给原生 `LegalMarkdown` + `SpannableStringBuilder` 渲染；页面布局、标题、返回、链接触感与系统浏览器打开逻辑保持不变。
+  - `tools/verify_legal_pages.py` 同步校验 docs 与 `res/raw/legal_*.txt` 字节一致、`assets` 目录已移除、`PrivacyActivity` 使用 `openRawResource` 且不使用 `getAssets()`/WebView、`build.sh` 不再使用 `-A assets`；同步更新 `README.md`、`AGENTS.md`。
+- **验证**：`python3 tools/verify_legal_pages.py` **34/34 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **57/57 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（同上：Windows JDK 17 `javap` CRLF 导致 `MainActivity` 字节码项环境误报，本次未改动 `MainActivity`/`SplashView`）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.7` / `VERSION_CODE=39`；`dist/Limitless-1.0.7.apk`（307 526 字节，sha256 `25f3c1cc133715df8ff54f54ec3bb8cc2d4fd96f62b585a5f4b07b54c2fd942c`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 39 / versionName 1.0.7、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；APK 内协议正文位于 `res/raw/legal_privacy.txt` 与 `res/raw/legal_user_agreement.txt`；`dist/version` 更新为 `v1.0.7` / `Limitless-1.0.7.apk` / `修复协议页内容加载失败`。当前 Windows 构建环境未挂载 `/sdcard/Download/DSH-Go/`，未复制到手机目录；真机安装与验证由用户自行完成。
 
 ## 1.0.6 的变化
 

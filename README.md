@@ -56,7 +56,7 @@ Android 8.0（API 26）及以上。
 
 ### 首次启动
 
-首次打开会显示协议提示弹窗，请阅读并同意《用户协议》和《隐私协议》后继续。弹窗内可分别点击打开两份协议的完整页面，由应用原生 TextView 直接解析展示打包的 Markdown 协议正文，不创建 WebView、不依赖网络；协议中的链接点击后交给系统浏览器打开。同意前不会加载网页或记录同意状态。之后启动会依次播放开屏动画、加载页面。
+首次打开会显示协议提示弹窗，请阅读并同意《用户协议》和《隐私协议》后继续。弹窗内可分别点击打开两份协议的完整页面，由应用原生 TextView 直接解析展示打包在 `res/raw/` 的 Markdown 协议正文（与「关于」页的 GPLv3 文本同一读取方式），不创建 WebView、不依赖网络；协议中的链接点击后交给系统浏览器打开。同意前不会加载网页或记录同意状态。之后启动会依次播放开屏动画、加载页面。
 
 ## 详细功能介绍
 
@@ -142,7 +142,7 @@ Android 8.0（API 26）及以上。
 
 - 修改前先阅读 [AGENTS.md](AGENTS.md)，其中记录了几条红线（例如透明抽屉容器不能加 elevation、开屏串行加载流程、触感优先级顺序等）。
 - [DEVNOTES.md](DEVNOTES.md) 保存了旧版 README 的完整内容：各版本变更、验证记录、开屏动画调参与踩坑记录、证书细节等，排查历史问题时查阅。
-- 协议正文的 Markdown 源文件位于 `docs/`（`user-agreement.md`、`privacy-policy.md`）；修改后运行 `python3 tools/build_legal_pages.py` 同步到 `assets/legal/` 下的 Markdown 资源，再运行 `python3 tools/verify_legal_pages.py` 校验（含 `LegalMarkdownTest` 宿主机解析测试）。
+- 协议正文的 Markdown 源文件位于 `docs/`（`user-agreement.md`、`privacy-policy.md`）；修改后运行 `python3 tools/build_legal_pages.py` 同步到 `res/raw/legal_user_agreement.txt`、`res/raw/legal_privacy.txt`，再运行 `python3 tools/verify_legal_pages.py` 校验（含 `LegalMarkdownTest` 宿主机解析测试）。
 - 版本号只改 `version.properties`，不要在 `AndroidManifest.xml` 或 Java/字符串资源里另写一份。
 - 新增或修改交互后，运行上面对应的校验脚本；涉及开屏节奏的改动还需要同步预览与 `tools/verify_splash_pacing.py`。
 - 发布时同步更新 `DEVNOTES.md` 的版本变更与验证记录。
@@ -160,9 +160,8 @@ Android 8.0（API 26）及以上。
 
 ```text
 src/cn/net/limitless/   Java 源码（Activity、WebView、SplashView、Haptics、更新等）
-res/                    布局、字符串、颜色、矢量/位图资源与内嵌 GPLv3 文本
+res/                    布局、字符串、颜色、矢量/位图资源、GPLv3 与协议正文等 raw 资源
 docs/                   用户协议与隐私协议的 Markdown 源文件
-assets/legal/           由 docs/ 同步的内置协议 Markdown 正文
 assets-src/             图标与品牌图源文件
 tools/                  回归校验脚本与预览/图标生成脚本
 preview/                开屏动画与图标预览图

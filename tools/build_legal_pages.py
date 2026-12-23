@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""将 docs/ 下的协议 Markdown 同步为 APK 内置的 assets 资源。
+"""将 docs/ 下的协议 Markdown 同步为 APK 内置的 raw 资源。
 
-应用原生 TextView 直接读取并解析这些 Markdown 文件，不再编译 HTML：
-  docs/user-agreement.md  -> assets/legal/user-agreement.md
-  docs/privacy-policy.md  -> assets/legal/privacy.md
+应用通过 Resources.openRawResource 读取并与「关于」页的 GPLv3 文本同一路径，
+不使用 assets/ 目录：
+  docs/user-agreement.md  -> res/raw/legal_user_agreement.txt
+  docs/privacy-policy.md  -> res/raw/legal_privacy.txt
 
-docs/ 是协议正文的唯一真相源；修改协议后运行本脚本同步 assets，再运行
+docs/ 是协议正文的唯一真相源；修改协议后运行本脚本同步 raw 资源，再运行
 tools/verify_legal_pages.py 校验。
 """
 
@@ -14,11 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-OUT = ROOT / "assets" / "legal"
+OUT = ROOT / "res" / "raw"
 
 PAGES = (
-    ("user-agreement.md", "user-agreement.md"),
-    ("privacy-policy.md", "privacy.md"),
+    ("user-agreement.md", "legal_user_agreement.txt"),
+    ("privacy-policy.md", "legal_privacy.txt"),
 )
 
 

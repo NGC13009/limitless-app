@@ -31,19 +31,17 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 应用内协议阅读页：完全使用原生 TextView 渲染打包在 assets/legal/
- * 下的 Markdown 协议正文（不创建 WebView、不依赖网络与 WebView 文件策略），
- * 标题、引用、列表、表格与行内样式由 LegalMarkdown 解析后映射为
- * Spannable；协议中的链接点击后交给系统浏览器打开。
+ * 应用内协议阅读页：完全使用原生 TextView 渲染打包在 res/raw/ 下的
+ * Markdown 协议正文（与「关于」页的 GPLv3 文本一样通过 openRawResource
+ * 读取，不创建 WebView、不依赖网络与 WebView 文件策略），标题、引用、
+ * 列表、表格与行内样式由 LegalMarkdown 解析后映射为 Spannable；
+ * 协议中的链接点击后交给系统浏览器打开。
  */
 public class PrivacyActivity extends Activity {
 
     static final String EXTRA_DOCUMENT = "legal_document";
     static final String DOCUMENT_PRIVACY = "privacy";
     static final String DOCUMENT_USER_AGREEMENT = "user_agreement";
-
-    private static final String PRIVACY_ASSET = "legal/privacy.md";
-    private static final String USER_AGREEMENT_ASSET = "legal/user-agreement.md";
 
     private TextView contentView;
 
@@ -62,7 +60,8 @@ public class PrivacyActivity extends Activity {
         Intent intent = getIntent();
         String document = intent != null ? intent.getStringExtra(EXTRA_DOCUMENT) : null;
         boolean userAgreement = DOCUMENT_USER_AGREEMENT.equals(document);
-        String assetPath = userAgreement ? USER_AGREEMENT_ASSET : PRIVACY_ASSET;
+        int documentRes = userAgreement
+                ? R.raw.legal_user_agreement : R.raw.legal_privacy;
         int titleRes = userAgreement
                 ? R.string.user_agreement_title : R.string.privacy_title;
         setTitle(titleRes);
@@ -83,7 +82,7 @@ public class PrivacyActivity extends Activity {
 
         String markdown;
         try {
-            markdown = readAsset(assetPath);
+            markdown = readDocument(documentRes);
         } catch (IOException e) {
             markdown = null;
         }
@@ -94,8 +93,8 @@ public class PrivacyActivity extends Activity {
         }
     }
 
-    private String readAsset(String path) throws IOException {
-        try (InputStream stream = getAssets().open(path)) {
+    private String readDocument(int resId) throws IOException {
+        try (InputStream stream = getResources().openRawResource(resId)) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             int read;

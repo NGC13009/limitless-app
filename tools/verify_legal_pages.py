@@ -2,13 +2,14 @@
 """校验应用内置的用户协议与隐私协议文档及原生渲染集成。
 
 覆盖：
-  * docs/ 源 Markdown 与 assets/legal/ 打包副本同步存在，且不再有遗留 HTML 页面；
+  * docs/ 源 Markdown 与 res/raw/ 打包副本同步存在（走「关于」页同款 openRawResource，
+    不使用 assets/），且不再有遗留 HTML 页面或 assets 目录；
   * 协议正文包含必要条款、权限表与在线版本链接；
   * 首次启动对话框与设置「其他」栏都提供用户协议、隐私协议两个入口；
   * PrivacyActivity 完全使用原生 TextView 渲染 Markdown，不创建 WebView、不联网，
     链接通过 ACTION_VIEW 交给系统浏览器打开；
   * LegalMarkdown 解析器在宿主机上通过 javac/java 测试（含两份真实协议）；
-  * build.sh 将 assets 目录打包进 APK。
+  * build.sh 通过 res 打包 raw 资源。
 
 在项目根目录运行：
     python3 tools/build_legal_pages.py
@@ -24,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-LEGAL = ROOT / "assets" / "legal"
+RAW = ROOT / "res" / "raw"
 SRC = ROOT / "src" / "cn" / "net" / "limitless"
 STRINGS = ROOT / "res" / "values" / "strings.xml"
 SETTINGS_LAYOUT = ROOT / "res" / "layout" / "activity_settings.xml"
@@ -55,22 +56,21 @@ def main():
         "privacy": DOCS / "privacy-policy.md",
         "user_agreement": DOCS / "user-agreement.md",
     }
-    assets = {
-        "privacy": LEGAL / "privacy.md",
-        "user_agreement": LEGAL / "user-agreement.md",
+    raw_docs = {
+        "privacy": RAW / "legal_privacy.txt",
+        "user_agreement": RAW / "legal_user_agreement.txt",
     }
 
     check("docs markdown sources exist for both agreements",
           all(path.is_file() for path in docs.values()))
-    check("bundled markdown assets exist for both agreements",
-          all(path.is_file() for path in assets.values()))
-    check("bundled markdown assets match docs sources",
-          all(assets[key].is_file() and docs[key].is_file()
-              and assets[key].read_bytes() == docs[key].read_bytes()
+    check("bundled raw markdown resources exist for both agreements",
+          all(path.is_file() for path in raw_docs.values()))
+    check("bundled raw markdown resources match docs sources",
+          all(raw_docs[key].is_file() and docs[key].is_file()
+              and raw_docs[key].read_bytes() == docs[key].read_bytes()
               for key in docs))
-    check("legacy precompiled HTML legal pages are removed",
-          not (LEGAL / "privacy.html").exists()
-          and not (LEGAL / "user-agreement.html").exists())
+    check("assets/legal HTML and markdown copies are removed",
+          not (ROOT / "assets").exists())
 
     privacy_md = read(docs["privacy"]) if docs["privacy"].is_file() else ""
     user_md = read(docs["user_agreement"]) if docs["user_agreement"].is_file() else ""
@@ -160,10 +160,11 @@ def main():
           and "PrivacyActivity.DOCUMENT_PRIVACY" in main_java
           and "UNDERLINE_TEXT_FLAG" in main_java)
 
-    check("legal reader renders bundled markdown natively without WebView",
-          '"legal/privacy.md"' in privacy_java
-          and '"legal/user-agreement.md"' in privacy_java
-          and "getAssets().open(path)" in privacy_java
+    check("legal reader renders bundled raw markdown natively without WebView",
+          "R.raw.legal_privacy" in privacy_java
+          and "R.raw.legal_user_agreement" in privacy_java
+          and "getResources().openRawResource(resId)" in privacy_java
+          and "getAssets()" not in privacy_java
           and "StandardCharsets.UTF_8" in privacy_java
           and "LegalMarkdown.parse(markdown)" in privacy_java
           and "SpannableStringBuilder" in privacy_java
@@ -202,8 +203,9 @@ def main():
           and "extractAttribute(tag, \"href\")" in parser_java
           and "parseInline" in parser_java
           and "import android." not in parser_java)
-    check("build.sh packages the assets directory",
-          '-A "$ROOT/assets"' in build_sh)
+    check("build.sh compiles res raw resources without assets directory",
+          'aapt2 compile --dir res' in build_sh
+          and '-A "$ROOT/assets"' not in build_sh)
 
     # --- 宿主机解析器测试 ---------------------------------------------------
     if shutil.which("javac") and shutil.which("java"):
