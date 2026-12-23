@@ -4,7 +4,7 @@
 覆盖：
   * version.properties 定义有效的 VERSION_CODE / VERSION_NAME，以及按当前版本名构建的发布 APK；
   * APK 使用最新的 LAPPCERT 证书签名；
-  * “设置 -> 其他”中新增的“应用备案信息”行位于“隐私协议”上方，点击后打开标题为“应用备案信息”的对话框，内容包含“ICP备案信息：陕ICP备2026018470号-2A”与“公安备案信息：正在备案中”，其中备案号为加粗可点击链接，点击后用 ACTION_VIEW 打开 https://beian.miit.gov.cn/；
+  * “设置 -> 其他”中新增的“应用备案信息”行位于“隐私协议”下方、“关于”上方，点击后打开标题为“应用备案信息”的对话框，内容包含“ICP备案信息：陕ICP备2026018470号-2A”与“公安备案信息：正在备案中”，其中备案号为加粗可点击链接，点击后用 ACTION_VIEW 打开 https://beian.miit.gov.cn/；
   * 关于对话框中的链接（GPLv3、组件列表、网站 URL）加粗，让用户能看出它们可以点击。
 
 构建完成后在项目根目录运行：
@@ -80,9 +80,9 @@ def main():
         'android:id="@+id/settings_user_agreement_row"')
     privacy = settings_layout.find('android:id="@+id/settings_privacy_row"')
     about_row = settings_layout.find('android:id="@+id/settings_about_row"')
-    check("filing row is placed above user agreement and privacy in the Other section",
-          other >= 0 and row > other and user_agreement > row
-          and privacy > user_agreement and about_row > privacy
+    check("filing row is placed above about and below user agreement and privacy in the Other section",
+          other >= 0 and user_agreement > other and privacy > user_agreement
+          and row > privacy and about_row > row
           and 'android:text="@string/settings_app_filing"' in settings_layout)
     check("filing row opens a TAP-haptic dialog with the filing content",
           "R.id.settings_app_filing_row" in settings_java

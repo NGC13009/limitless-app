@@ -3,11 +3,20 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.8`（versionCode 40）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.9`（versionCode 41）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
+
+## 1.0.9 的变化
+
+### 应用备案信息行移至“关于”上方
+
+- `res/layout/activity_settings.xml` 的“其他”分区顺序调整为：用户协议、隐私协议、应用备案信息、关于；应用备案信息成为倒数第二个菜单项，分隔线随行调整，点击行为、对话框内容与备案链接保持不变。
+- 同步更新 `tools/verify_app_info.py`、`tools/verify_legal_pages.py` 的行顺序校验，以及 `README.md`、`AGENTS.md` 中的位置说明。
+- **验证**：`verify_app_info.py` **9/9 PASS**；`verify_legal_pages.py` **35/35 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **57/57 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（仍是 Windows JDK 17 `javap` CRLF 导致 `MainActivity` 字节码检查的环境误报，源码检查与其余项全部 PASS）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.9` / `VERSION_CODE=41`；`dist/Limitless-1.0.9.apk`（307 526 字节，sha256 `dcf46ca6d5218c5483ffa1c110598ccb39cadeac38b9eeb9e80d7d84706fae97`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 41 / versionName 1.0.9、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；`dist/version` 更新为 `v1.0.9` / `Limitless-1.0.9.apk` / `应用备案信息移至关于上方`。
 
 ## 1.0.8 的变化
 

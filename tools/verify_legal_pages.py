@@ -131,12 +131,13 @@ def main():
           in string_value(strings, "privacy_body")
           and string_value(strings, "legal_content_unavailable") != "")
 
-    check("settings Other section has user agreement row then privacy row",
+    check("settings Other section has user agreement, privacy, filing then about rows",
           'android:id="@+id/settings_user_agreement_row"' in settings_layout
           and 'android:id="@+id/settings_privacy_row"' in settings_layout
-          and settings_layout.find('settings_app_filing_row')
-          < settings_layout.find('settings_user_agreement_row')
+          and settings_layout.find('settings_user_agreement_row')
           < settings_layout.find('settings_privacy_row')
+          < settings_layout.find('settings_app_filing_row')
+          < settings_layout.find('settings_about_row')
           and 'android:text="@string/user_agreement_title"' in settings_layout)
     check("settings opens both native legal pages",
           "R.id.settings_user_agreement_row" in settings_java
