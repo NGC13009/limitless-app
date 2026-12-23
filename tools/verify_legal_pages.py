@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""校验应用内置的用户协议与隐私协议静态页面及集成。
+"""校验应用内置的用户协议与隐私协议文档及原生渲染集成。
 
 覆盖：
-  * docs/ 源 Markdown 与 assets/legal/ 编译后的自包含 HTML 同步存在；
-  * 静态页面使用 limitless 卡片风格（#efefef 背景、白色圆角卡片、#1e1e1e 边框），
-    不引用外部脚本、样式表或图片，可完全离线打开；
+  * docs/ 源 Markdown 与 assets/legal/ 打包副本同步存在，且不再有遗留 HTML 页面；
+  * 协议正文包含必要条款、权限表与在线版本链接；
   * 首次启动对话框与设置「其他」栏都提供用户协议、隐私协议两个入口；
-  * PrivacyActivity 通过合成 HTTPS 地址加载，并在 shouldInterceptRequest 中
-    从 assets/legal/ 返回页面内容，不依赖 file:// 策略也不跳转网页；
+  * PrivacyActivity 完全使用原生 TextView 渲染 Markdown，不创建 WebView、不联网，
+    链接通过 ACTION_VIEW 交给系统浏览器打开；
+  * LegalMarkdown 解析器在宿主机上通过 javac/java 测试（含两份真实协议）；
   * build.sh 将 assets 目录打包进 APK。
 
 在项目根目录运行：
@@ -15,7 +15,10 @@
     python3 tools/verify_legal_pages.py
 """
 
+import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,6 +29,9 @@ SRC = ROOT / "src" / "cn" / "net" / "limitless"
 STRINGS = ROOT / "res" / "values" / "strings.xml"
 SETTINGS_LAYOUT = ROOT / "res" / "layout" / "activity_settings.xml"
 DIALOG_LAYOUT = ROOT / "res" / "layout" / "dialog_privacy.xml"
+READER_LAYOUT = ROOT / "res" / "layout" / "activity_privacy.xml"
+PARSER = SRC / "LegalMarkdown.java"
+PARSER_TEST = ROOT / "tools" / "LegalMarkdownTest.java"
 
 CHECKS = []
 
@@ -49,72 +55,55 @@ def main():
         "privacy": DOCS / "privacy-policy.md",
         "user_agreement": DOCS / "user-agreement.md",
     }
-    pages = {
-        "privacy": LEGAL / "privacy.html",
-        "user_agreement": LEGAL / "user-agreement.html",
+    assets = {
+        "privacy": LEGAL / "privacy.md",
+        "user_agreement": LEGAL / "user-agreement.md",
     }
 
     check("docs markdown sources exist for both agreements",
           all(path.is_file() for path in docs.values()))
-    check("compiled offline HTML assets exist for both agreements",
-          all(path.is_file() for path in pages.values()))
+    check("bundled markdown assets exist for both agreements",
+          all(path.is_file() for path in assets.values()))
+    check("bundled markdown assets match docs sources",
+          all(assets[key].is_file() and docs[key].is_file()
+              and assets[key].read_bytes() == docs[key].read_bytes()
+              for key in docs))
+    check("legacy precompiled HTML legal pages are removed",
+          not (LEGAL / "privacy.html").exists()
+          and not (LEGAL / "user-agreement.html").exists())
 
-    for key, path in pages.items():
-        html = read(path) if path.is_file() else ""
-        check("%s page is self-contained and offline" % key,
-              "<!DOCTYPE html>" in html
-              and 'name="viewport"' in html
-              and "<script" not in html.lower()
-              and "<link" not in html.lower()
-              and not re.search(r'(?i)<img\s', html)
-              and "stylesheet" not in html)
-        check("%s page follows limitless card style" % key,
-              "background: #efefef" in html
-              and "background: #fff" in html
-              and "border: 1px solid #1e1e1e" in html
-              and "border-radius: 10px" in html
-              and "box-shadow: 0 0 4px rgb(18 18 18 / 15%)" in html
-              and "max-width: 768px" in html
-              and "container13009" in html)
-        check("%s page has a title and footer copyright" % key,
-              "<h1>" in html
-              and "limitless © Copyright 2021~2027 All right reserved" in html)
-
-    privacy_html = read(pages["privacy"]) if pages["privacy"].is_file() else ""
-    user_html = read(pages["user_agreement"]) if pages["user_agreement"].is_file() else ""
-    check("privacy page renders all required sections and permission table",
-          "limitless APP 隐私协议" in privacy_html
-          and "一、开发者身份与联系方式" in privacy_html
-          and "二、我们收集的信息" in privacy_html
-          and "三、权限调用清单" in privacy_html
-          and "<table>" in privacy_html
-          and "INTERNET" in privacy_html and "VIBRATE" in privacy_html
-          and "REQUEST_INSTALL_PACKAGES" in privacy_html
-          and "五、第三方 SDK 与第三方服务" in privacy_html
-          and "180 天" in privacy_html
-          and "最后更新日期" in privacy_html
-          and "生效日期" in privacy_html)
-    check("user agreement page renders all required clauses",
-          "limitless APP 用户协议" in user_html
-          and "一、服务说明" in user_html
-          and "二、使用规则" in user_html
-          and "三、免责声明" in user_html
-          and "四、知识产权" in user_html
-          and "五、协议变更与终止" in user_html
-          and "六、联系方式" in user_html
-          and "GPLv3" in user_html)
-    check("nested privacy lists render as real list items",
-          "<li>\n<p>当您访问本站时" in privacy_html
-          and "<li>\n<p>本应用仅在您的设备本地保存以下数据" in privacy_html
-          and "5. 本应用仅在您的设备本地保存" not in privacy_html)
+    privacy_md = read(docs["privacy"]) if docs["privacy"].is_file() else ""
+    user_md = read(docs["user_agreement"]) if docs["user_agreement"].is_file() else ""
+    check("privacy document covers required sections and permission table",
+          "limitless APP 隐私协议" in privacy_md
+          and "一、开发者身份与联系方式" in privacy_md
+          and "二、我们收集的信息" in privacy_md
+          and "三、权限调用清单" in privacy_md
+          and "| 权限 | 名称 | 使用场景与目的 | 是否必需 |" in privacy_md
+          and "INTERNET" in privacy_md and "VIBRATE" in privacy_md
+          and "REQUEST_INSTALL_PACKAGES" in privacy_md
+          and "五、第三方 SDK 与第三方服务" in privacy_md
+          and "180 天" in privacy_md
+          and "最后更新日期" in privacy_md
+          and "生效日期" in privacy_md)
+    check("user agreement document covers all required clauses",
+          "limitless APP 用户协议" in user_md
+          and "一、服务说明" in user_md
+          and "二、使用规则" in user_md
+          and "三、免责声明" in user_md
+          and "四、知识产权" in user_md
+          and "五、协议变更与终止" in user_md
+          and "六、联系方式" in user_md
+          and "GPLv3" in user_md)
     check("each agreement links to its online version",
-          'href="https://limitless.net.cn/?p=4959"' in privacy_html
-          and 'href="https://limitless.net.cn/?p=4961"' in user_html)
+          "https://limitless.net.cn/?p=4959" in privacy_md
+          and "https://limitless.net.cn/?p=4961" in user_md)
     check("both agreements state the in-app version prevails",
-          "以应用内版本为准" in privacy_html
-          and "以应用内版本为准" in user_html
-          and "以本应用内展示的版本为准" in privacy_html
-          and "以本应用内展示的版本为准" in user_html)
+          "以应用内版本为准" in privacy_md
+          and "以应用内版本为准" in user_md
+          and "以本应用内展示的版本为准" in privacy_md
+          and "以本应用内展示的版本为准" in user_md)
+
     readme = read(ROOT / "README.md")
     check("README links to its online version and both agreements",
           "https://limitless.net.cn/?p=4960" in readme
@@ -127,6 +116,8 @@ def main():
     settings_java = read(SRC / "SettingsActivity.java")
     main_java = read(SRC / "MainActivity.java")
     privacy_java = read(SRC / "PrivacyActivity.java")
+    reader_layout = read(READER_LAYOUT)
+    parser_java = read(PARSER) if PARSER.is_file() else ""
     build_sh = read(ROOT / "build.sh")
 
     check("strings define both agreement titles and links",
@@ -136,7 +127,8 @@ def main():
           and string_value(strings, "privacy_link") == "查看完整《隐私协议》"
           and string_value(strings, "user_agreement_link") == "查看完整《用户协议》"
           and "请阅读并同意《用户协议》和《隐私协议》"
-          in string_value(strings, "privacy_body"))
+          in string_value(strings, "privacy_body")
+          and string_value(strings, "legal_content_unavailable") != "")
 
     check("settings Other section has user agreement row then privacy row",
           'android:id="@+id/settings_user_agreement_row"' in settings_layout
@@ -168,27 +160,78 @@ def main():
           and "PrivacyActivity.DOCUMENT_PRIVACY" in main_java
           and "UNDERLINE_TEXT_FLAG" in main_java)
 
-    check("legal reader serves bundled asset pages through synthetic HTTPS URLs",
-          "https://legal.limitless.local/privacy.html" in privacy_java
-          and "https://legal.limitless.local/user-agreement.html" in privacy_java
-          and '"legal/privacy.html"' in privacy_java
-          and '"legal/user-agreement.html"' in privacy_java
-          and "shouldInterceptRequest" in privacy_java
-          and "getAssets().open(assetPath)" in privacy_java
-          and 'headers.put("Cache-Control", "no-store")' in privacy_java
-          and 'new WebResourceResponse("text/html", "utf-8", 200, "OK"' in privacy_java
-          and "assetPathForUrl(uri) != null" in privacy_java
-          and "file:///" not in privacy_java
-          and "limitless.net.cn/?p=37" not in privacy_java
+    check("legal reader renders bundled markdown natively without WebView",
+          '"legal/privacy.md"' in privacy_java
+          and '"legal/user-agreement.md"' in privacy_java
+          and "getAssets().open(path)" in privacy_java
+          and "StandardCharsets.UTF_8" in privacy_java
+          and "LegalMarkdown.parse(markdown)" in privacy_java
+          and "SpannableStringBuilder" in privacy_java
+          and "import android.webkit." not in privacy_java
+          and "webView" not in privacy_java
+          and "loadUrl" not in privacy_java
+          and "shouldInterceptRequest" not in privacy_java
+          and "https://legal.limitless.local" not in privacy_java
           and "DOCUMENT_USER_AGREEMENT" in privacy_java
           and "setTitle(titleRes)" in privacy_java)
-    check("online agreement links open inside the in-app reader",
-          "isSiteHost(uri.getHost())" in privacy_java
-          and "view.loadUrl(target);" in privacy_java
-          and 'host.equals("limitless.net.cn")' in privacy_java
-          and "openExternal(url);" in privacy_java)
+    check("legal links open the system browser with haptics",
+          "LinkMovementMethod.getInstance()" in privacy_java
+          and "setLinksClickable(true)" in privacy_java
+          and "ClickableSpan" in privacy_java
+          and "Haptics.play(PrivacyActivity.this, Haptics.LINK);" in privacy_java
+          and "new Intent(Intent.ACTION_VIEW, uri)" in privacy_java
+          and "openExternal(url);" in privacy_java
+          and '"http".equals(scheme)' in privacy_java
+          and '"https".equals(scheme)' in privacy_java
+          and '"mailto".equals(scheme)' in privacy_java)
+    check("legal reader back button plays navigation haptic",
+          "Haptics.play(this, Haptics.NAV_BACK);" in privacy_java
+          and "finish();" in privacy_java)
+    check("legal reader layout shows native scrollable text instead of WebView",
+          'android:id="@+id/privacy_content"' in reader_layout
+          and "<TextView" in reader_layout
+          and "<ScrollView" in reader_layout
+          and "privacy_webview" not in reader_layout
+          and "privacy_error" not in reader_layout
+          and "privacy_progress" not in reader_layout
+          and "WebView" not in reader_layout)
+    check("LegalMarkdown parser covers headings, quotes, lists, tables and links",
+          "enum BlockType" in parser_java
+          and "HEADING" in parser_java and "QUOTE" in parser_java
+          and "LIST_ITEM" in parser_java and "TABLE_ROW" in parser_java
+          and "extractAttribute(tag, \"href\")" in parser_java
+          and "parseInline" in parser_java
+          and "import android." not in parser_java)
     check("build.sh packages the assets directory",
           '-A "$ROOT/assets"' in build_sh)
+
+    # --- 宿主机解析器测试 ---------------------------------------------------
+    if shutil.which("javac") and shutil.which("java"):
+        out_dir = ROOT / "scratch" / "verify_legal"
+        shutil.rmtree(out_dir, ignore_errors=True)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        compile_result = subprocess.run(
+            ["javac", "-encoding", "UTF-8", "-d", str(out_dir),
+             str(PARSER), str(PARSER_TEST)],
+            cwd=str(ROOT), capture_output=True, text=True)
+        check("LegalMarkdown host test compiles",
+              compile_result.returncode == 0, compile_result.stderr[-400:])
+        if compile_result.returncode == 0:
+            result = subprocess.run(
+                ["java", "-cp", str(out_dir),
+                 "cn.net.limitless.LegalMarkdownTest",
+                 str(docs["user_agreement"]), str(docs["privacy"])],
+                cwd=str(ROOT), capture_output=True, text=True)
+            for line in result.stdout.splitlines():
+                if line.startswith("PASS  "):
+                    check("LegalMarkdownTest: " + line[6:], True)
+                elif line.startswith("FAIL  "):
+                    check("LegalMarkdownTest: " + line[6:], False)
+            check("LegalMarkdownTest exits successfully",
+                  result.returncode == 0 and "ALL PASS" in result.stdout,
+                  (result.stdout + result.stderr)[-400:])
+    else:
+        check("LegalMarkdown host test runs", False, "javac/java missing")
 
     failed = [item for item in CHECKS if not item[1]]
     for name, ok, detail in CHECKS:

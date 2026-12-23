@@ -598,16 +598,13 @@ def main():
 
     # --- 其他页面 / 控件 --------------------------------------------------
     privacy_go_back = method_body(strip_comments(privacy), "goBack")
-    privacy_error = method_body(strip_comments(privacy), "showError")
-    privacy_configure = method_body(strip_comments(privacy), "configureWebView")
     privacy_resume = method_body(strip_comments(privacy), "onResume")
-    check("privacy reader wires back/retry/error haptics and the web bridge",
+    check("privacy reader wires back and link haptics with anchor",
           "Haptics.play(this, Haptics.NAV_BACK);" in privacy_go_back
-          and "Haptics.play(PrivacyActivity.this, Haptics.TAP);" in privacy
-          and "Haptics.play(this, Haptics.ERROR);" in privacy_error
-          and "Haptics.setAnchor(getWindow().getDecorView());" in privacy_resume
-          and "WebHaptics.attach(webView, this);" in privacy_configure
-          and privacy.count("WebHaptics.install(view);") >= 2)
+          and privacy_go_back.find("Haptics.NAV_BACK")
+          < privacy_go_back.find("finish();")
+          and "Haptics.play(PrivacyActivity.this, Haptics.LINK);" in privacy
+          and "Haptics.setAnchor(getWindow().getDecorView());" in privacy_resume)
     drag_body = method_body(strip_comments(ball), "onTouchEvent")
     snap_body = method_body(strip_comments(ball), "snapToNearestEdge")
     check("floating button drag/snap has pickup and snap cues",

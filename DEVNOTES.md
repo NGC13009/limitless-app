@@ -3,11 +3,26 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.5`（versionCode 37）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.6`（versionCode 38）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
+
+## 1.0.6 的变化
+
+### 协议页改为原生 TextView 渲染 Markdown，彻底移除 WebView 依赖
+
+- **现象**：1.0.5 安装到真机后，从首次启动弹窗或设置页打开用户协议 / 隐私协议仍进入错误页，提示“无法打开页面 / 请检查网络连接后重试。”（`onReceivedError` 收到网络类错误，说明 WebView 没有从本地拦截拿到内容）。
+- **原因**：1.0.4 依赖 WebView 的 `file:///android_asset/`（受 `setAllowFileAccess(false)` 等文件策略影响）；1.0.5 改为合成 HTTPS 地址 + `shouldInterceptRequest` 返回 `WebResourceResponse` 后，真机上仍出现网络错误，协议加载依赖 WebView 实现与网络栈的不可控行为。按用户建议放弃用 WebView 打开本地 HTML。
+- **改动**：
+  - 新增纯 Java 解析器 `src/cn/net/limitless/LegalMarkdown.java`，解析 `docs/` 协议实际用到的 Markdown 语法：ATX 标题、引用块、有序/无序列表（含缩进嵌套）、管道表格、粗体、行内代码、Markdown 链接与内联 `<a href>`。
+  - `PrivacyActivity` 重写为原生阅读页：不创建 WebView、不加载 URL、不访问网络；从 `assets/legal/privacy.md` / `assets/legal/user-agreement.md` 读取 UTF-8 正文，用 `SpannableStringBuilder` 映射标题层级、引用、列表缩进、表格标签/值与行内样式；协议内链接通过 `LinkMovementMethod` + `ClickableSpan` 播放 `Haptics.LINK` 并用 `ACTION_VIEW` 交给系统浏览器（仅允许 http/https/mailto），`mailto:` 同样由系统处理；返回播放 `Haptics.NAV_BACK`。
+  - `res/layout/activity_privacy.xml` 改为 `ScrollView` + 卡片 + `TextView`（`privacy_content`），移除 WebView、进度条、错误页与重试按钮，保留标题栏与返回按钮；新增字符串 `legal_content_unavailable` 作为资源读取失败时的兜底提示。
+  - `tools/build_legal_pages.py` 改为将 `docs/privacy-policy.md` / `docs/user-agreement.md` 原样同步为 `assets/legal/privacy.md` / `assets/legal/user-agreement.md`；删除旧的 `assets/legal/*.html`，不再依赖 Python-Markdown。`tools/verify_legal_pages.py` 重写为校验 docs/assets 同步、无遗留 HTML、原生渲染/链接跳转/布局无 WebView，并运行宿主机 `tools/LegalMarkdownTest.java`（含两份真实协议的标题、链接、权限表与残留标记检查）。`tools/verify_haptics.py` 的协议页检查同步改为返回/链接触感与锚点。
+  - 同步更新 `README.md`、`AGENTS.md` 中协议页说明。
+- **验证**：`python3 tools/verify_legal_pages.py` **34/34 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **57/57 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**：唯一失败项为已知的 Windows JDK 17 `javap` 输出 CRLF 导致 `MainActivity` 字节码解析为空的环境误报（本次未改动 `MainActivity`/`SplashView`，源码检查、开屏节奏与预览项全部 PASS；1.0.1/1.0.2 记录过同一问题）。重新运行 `python3 tools/build_legal_pages.py` 后 docs 与 assets 一致。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.6` / `VERSION_CODE=38`；`dist/Limitless-1.0.6.apk`（307 522 字节，sha256 `ab71e4e35e4282e8901dd4e7465c0dfc0b6890f033eefe5b8ae72a150932b988`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 38 / versionName 1.0.6、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；APK 内仅有 `assets/legal/privacy.md` 与 `assets/legal/user-agreement.md`；`dist/version` 更新为 `v1.0.6` / `Limitless-1.0.6.apk` / `协议页改为原生文本渲染，修复无法打开问题`。当前 Windows 构建环境未挂载 `/sdcard/Download/DSH-Go/`，未复制到手机目录；真机安装与验证由用户自行完成。
 
 ## 1.0.5 的变化
 

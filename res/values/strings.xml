@@ -157,6 +157,7 @@
     <string name="settings_haptics_strength_note">点击、开关、滚动刻度等系统原生触感由系统统一调校；这里的强度作用于前进/后退、抽屉、吸附等自定义触感及兼容回退。</string>
 
     <string name="settings_privacy">隐私协议</string>
+    <string name="legal_content_unavailable">协议内容加载失败，请重新安装应用。</string>
     <string name="settings_app_filing">应用备案信息</string>
     <string name="settings_app_filing_icp_label">ICP备案信息：</string>
     <string name="settings_app_filing_icp_number">陕ICP备2026018470号-2A</string>

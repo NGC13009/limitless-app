@@ -54,9 +54,10 @@
 
 ## 内置协议页（用户协议 / 隐私协议）
 
-- `assets/legal/privacy.html` / `user-agreement.html` 由 `PrivacyActivity` 通过合成 HTTPS 地址 `https://legal.limitless.local/privacy.html` / `user-agreement.html` 加载，再由 `PrivacyClient.shouldInterceptRequest` 从 `getAssets()` 返回 `text/html; utf-8` 且 `Cache-Control: no-store`，不是联网页面。
-- **不要改回 `file:///android_asset/...`**：真机上 1.0.4 在 `setAllowFileAccess(false)` 等 WebView 文件策略下打开协议页会进入错误页（提示“无法打开页面”）；合成地址 + 拦截与 `OfflineStore` 离线快照同一套思路，不依赖 WebView 的 `file://` 访问策略。`shouldOverrideUrlLoading` 对合成地址返回 false 放行，对 `limitless.net.cn` 在线链接仍在当前 WebView 内打开。
-- 修改后跑 `python3 tools/verify_legal_pages.py`（校验 assets 打包、离线自包含、合成 URL 与 `shouldInterceptRequest` 映射、入口与在线链接处理）。
+- 协议正文唯一源是 `docs/privacy-policy.md` / `docs/user-agreement.md`，由 `tools/build_legal_pages.py` 原样同步到 `assets/legal/privacy.md` / `assets/legal/user-agreement.md`；**不要再生成 HTML 页面**。
+- `PrivacyActivity` 完全使用原生 TextView + `LegalMarkdown` 解析 `SpannableStringBuilder` 渲染协议，不创建 WebView、不加载 URL、不访问网络；标题、引用、列表、表格、粗体、行内代码、Markdown 链接与内联 `<a>` 都在 `LegalMarkdown` 解析、在 `PrivacyActivity.renderDocument` 映射样式。正文里的链接统一走 `LinkSpan`（播放 `Haptics.LINK`，只允许 http/https/mailto，用 `ACTION_VIEW` 交给系统浏览器打开）；返回播放 `Haptics.NAV_BACK`。
+- **不要改回 WebView 加载本地/合成地址的 HTML**：真机上 1.0.4 的 `file:///android_asset/...` 与 1.0.5 的合成 HTTPS + `shouldInterceptRequest` 仍然出现“无法打开页面”，协议页不应依赖 WebView 实现或网络栈。原生 TextView 方案没有 WebView 依赖，保证离线可用。
+- 修改后运行 `python3 tools/build_legal_pages.py` 与 `python3 tools/verify_legal_pages.py`（校验 docs/assets 一致、无遗留 HTML、原生渲染与链接跳转、布局无 WebView，并运行 `tools/LegalMarkdownTest.java` 宿主测试）。
 
 ## 全面屏：透明系统栏 + 页面四边安全 inset
 

@@ -56,7 +56,7 @@ Android 8.0（API 26）及以上。
 
 ### 首次启动
 
-首次打开会显示协议提示弹窗，请阅读并同意《用户协议》和《隐私协议》后继续。弹窗内可分别点击打开两份协议的完整页面，通过应用内置的离线 HTML 页面原生展示，不会跳转到网站；同意前不会加载网页或记录同意状态。之后启动会依次播放开屏动画、加载页面。
+首次打开会显示协议提示弹窗，请阅读并同意《用户协议》和《隐私协议》后继续。弹窗内可分别点击打开两份协议的完整页面，由应用原生 TextView 直接解析展示打包的 Markdown 协议正文，不创建 WebView、不依赖网络；协议中的链接点击后交给系统浏览器打开。同意前不会加载网页或记录同意状态。之后启动会依次播放开屏动画、加载页面。
 
 ## 详细功能介绍
 
@@ -126,7 +126,7 @@ Android 8.0（API 26）及以上。
 
 - 设置页分为侧边菜单、滑动操作、APP悬浮操作按钮、开屏、触感反馈、其他、应用更新等区块。
 - “应用备案信息”显示 ICP 备案号（加粗可点击，跳转工信部备案系统）与公安备案状态。
-- “用户协议”与“隐私协议”入口位于“其他”栏，点击后在应用内原生查看打包的离线 HTML 页面（遵循 limitless 网站卡片风格），不依赖网络也不跳转网页；协议页顶部的“在线版本”链接点击后在应用内同一 WebView 中打开对应在线页面，其他站外链接仍交给系统浏览器。
+- “用户协议”与“隐私协议”入口位于“其他”栏，点击后在应用内原生查看打包的 Markdown 协议正文（标题、引用、列表、表格与行内样式由原生 TextView 渲染，遵循 limitless 卡片风格），不依赖网络与 WebView；协议内的在线版本、邮箱、网站等链接点击后交给系统浏览器打开。
 - 关于对话框显示从已安装 APK 读取的版本号、简介、GPLv3 与组件列表链接；官网链接点击后复制。
 - 启动时在开屏结束且隐私已同意后自动检查更新（可在设置中关闭），也可手动“检查更新”。
 - 更新提示显示当前版本、最新版本、下载链接与更新说明；“忽略这次更新”会记住该版本，“关闭”不记录状态。
@@ -142,7 +142,7 @@ Android 8.0（API 26）及以上。
 
 - 修改前先阅读 [AGENTS.md](AGENTS.md)，其中记录了几条红线（例如透明抽屉容器不能加 elevation、开屏串行加载流程、触感优先级顺序等）。
 - [DEVNOTES.md](DEVNOTES.md) 保存了旧版 README 的完整内容：各版本变更、验证记录、开屏动画调参与踩坑记录、证书细节等，排查历史问题时查阅。
-- 协议正文的 Markdown 源文件位于 `docs/`（`user-agreement.md`、`privacy-policy.md`）；修改后运行 `python3 tools/build_legal_pages.py` 重新生成 `assets/legal/` 下的自包含离线 HTML 页面，再运行 `python3 tools/verify_legal_pages.py` 校验。
+- 协议正文的 Markdown 源文件位于 `docs/`（`user-agreement.md`、`privacy-policy.md`）；修改后运行 `python3 tools/build_legal_pages.py` 同步到 `assets/legal/` 下的 Markdown 资源，再运行 `python3 tools/verify_legal_pages.py` 校验（含 `LegalMarkdownTest` 宿主机解析测试）。
 - 版本号只改 `version.properties`，不要在 `AndroidManifest.xml` 或 Java/字符串资源里另写一份。
 - 新增或修改交互后，运行上面对应的校验脚本；涉及开屏节奏的改动还需要同步预览与 `tools/verify_splash_pacing.py`。
 - 发布时同步更新 `DEVNOTES.md` 的版本变更与验证记录。
@@ -162,7 +162,7 @@ Android 8.0（API 26）及以上。
 src/cn/net/limitless/   Java 源码（Activity、WebView、SplashView、Haptics、更新等）
 res/                    布局、字符串、颜色、矢量/位图资源与内嵌 GPLv3 文本
 docs/                   用户协议与隐私协议的 Markdown 源文件
-assets/legal/           由 docs/ 编译生成的内置离线协议 HTML 页面
+assets/legal/           由 docs/ 同步的内置协议 Markdown 正文
 assets-src/             图标与品牌图源文件
 tools/                  回归校验脚本与预览/图标生成脚本
 preview/                开屏动画与图标预览图
