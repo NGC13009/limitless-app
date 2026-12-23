@@ -1,9 +1,12 @@
 # Limitless APP - 一款小而美的limitless博客轻量客户端应用
 
 > 在线页面：
+>
 > - 本文（README）：[limitless APP – 一款小而美的limitless博客轻量客户端应用](https://limitless.net.cn/?p=4960)
 > - 用户协议：[limitless APP 用户协议](https://limitless.net.cn/?p=4961)
 > - 隐私协议：[limitless APP 隐私协议](https://limitless.net.cn/?p=4959)
+> - GitHub: [NGC13009/limitless-app.git](https://github.com/NGC13009/limitless-app.git)
+> - LICENSE: [GPLv3](https://www.gnu.org/licenses/gpl-3.0.zh-cn.html)
 >
 > 说明：用户协议与隐私协议的在线版本仅供参考；如在线版本与应用内版本不一致，以应用内版本为准。
 
