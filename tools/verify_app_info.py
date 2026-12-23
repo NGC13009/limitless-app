@@ -4,7 +4,7 @@
 覆盖：
   * version.properties 定义有效的 VERSION_CODE / VERSION_NAME，以及按当前版本名构建的发布 APK；
   * APK 使用最新的 LAPPCERT 证书签名；
-  * “设置 -> 其他”中新增的“应用备案信息”行位于“隐私协议”上方，点击后打开内容为“应用正在备案中。”的对话框；
+  * “设置 -> 其他”中新增的“应用备案信息”行位于“隐私协议”上方，点击后打开标题为“应用备案信息”的对话框，内容包含“ICP备案信息：陕ICP备2026018470号-2A”与“公安备案信息：正在备案中”，其中备案号为加粗可点击链接，点击后用 ACTION_VIEW 打开 https://beian.miit.gov.cn/；
   * 关于对话框中的链接（GPLv3、组件列表、网站 URL）加粗，让用户能看出它们可以点击。
 
 构建完成后在项目根目录运行：
@@ -65,9 +65,15 @@ def main():
           and "signing/lapp-cert/keystore-password.txt" in build_sh)
 
     # --- 设置 -> 其他 -> 应用备案信息 ------------------------------------
-    check("new strings define the filing row and pending message",
+    check("new strings define the filing row, ICP number and police status",
           string_value("settings_app_filing") == "应用备案信息"
-          and string_value("settings_app_filing_pending") == "应用正在备案中。")
+          and string_value("settings_app_filing_icp_label") == "ICP备案信息："
+          and string_value("settings_app_filing_icp_number")
+          == "陕ICP备2026018470号-2A"
+          and string_value("settings_app_filing_icp_url")
+          == "https://beian.miit.gov.cn/"
+          and string_value("settings_app_filing_police")
+          == "公安备案信息：正在备案中")
     other = settings_layout.find('android:text="@string/settings_section_other"')
     row = settings_layout.find('android:id="@+id/settings_app_filing_row"')
     privacy = settings_layout.find('android:id="@+id/settings_privacy_row"')
@@ -75,13 +81,23 @@ def main():
     check("filing row is placed above privacy in the Other section",
           other >= 0 and row > other and privacy > row and about_row > privacy
           and 'android:text="@string/settings_app_filing"' in settings_layout)
-    check("filing row opens a TAP-haptic dialog with the pending message",
+    check("filing row opens a TAP-haptic dialog with the filing content",
           "R.id.settings_app_filing_row" in settings_java
           and "showAppFilingDialog();" in settings_java
           and "setTitle(R.string.settings_app_filing)" in settings_java
-          and "setMessage(R.string.settings_app_filing_pending)"
-          in settings_java
+          and "R.string.settings_app_filing_icp_label" in settings_java
+          and "R.string.settings_app_filing_icp_number" in settings_java
+          and "R.string.settings_app_filing_police" in settings_java
           and "R.string.about_close" in settings_java)
+    check("ICP filing number is a bold clickable link opening the browser",
+          "new StyleSpan(Typeface.BOLD)" in settings_java
+          and "new ClickableSpan()" in settings_java
+          and "setMovementMethod(LinkMovementMethod.getInstance())"
+          in settings_java
+          and "Haptics.LINK" in settings_java
+          and "R.string.settings_app_filing_icp_url" in settings_java
+          and "new Intent(Intent.ACTION_VIEW, Uri.parse(url))" in settings_java
+          and "R.string.no_app_for_link" in settings_java)
 
     # --- 关于对话框链接加粗 ----------------------------------------------
     check("About dialog bolds every clickable link",

@@ -155,7 +155,10 @@
 
     <string name="settings_privacy">隐私协议</string>
     <string name="settings_app_filing">应用备案信息</string>
-    <string name="settings_app_filing_pending">应用正在备案中。</string>
+    <string name="settings_app_filing_icp_label">ICP备案信息：</string>
+    <string name="settings_app_filing_icp_number">陕ICP备2026018470号-2A</string>
+    <string name="settings_app_filing_icp_url">https://beian.miit.gov.cn/</string>
+    <string name="settings_app_filing_police">公安备案信息：正在备案中</string>
 
     <string name="settings_section_update">应用更新</string>
     <string name="settings_auto_update">自动更新</string>

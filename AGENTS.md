@@ -82,7 +82,7 @@
 - 菜单默认外观是 `AppSettings` 常量：不透明度 25%、磨砂 30 dp、宽度 70%。设置页的悬浮按钮区块叫“APP悬浮操作按钮”；选项文案用 `<b>默认显示</b>：...` 这种带粗体标签的字符串资源，`aapt2` 会编译成 styled string，不要在代码里手工拼富文本。
 - 关于对话框的版本读 `AppInfo`，版权 / 网站 / 标题 / 链接文案各用唯一字符串资源（`app_copyright`、`app_url`、`about_title` 等），页脚与关于共用。`AboutDialog` 的 GPLv3 / 组件列表 / 网址链接是不带下划线的 `ClickableSpan`；网址点击写剪贴板并提示 `about_url_copied`。
 - 关于对话框的三个可点击链接（GPLv3 / 组件列表 / 网址）统一在 `appendLink` 里加 `StyleSpan(Typeface.BOLD)`，保持无下划线可点击；不要去掉加粗（用户要求，否则用户看不出可以点）。
-- 设置页“其他”分区在“隐私协议”上方有“应用备案信息”行（`settings_app_filing_row`），点击弹出标题“应用备案信息”、内容“应用正在备案中。”的对话框（`settings_app_filing_pending`）。目前尚未取得备案号，界面不显示备案号；取得后只需更新该文案/对话框内容。
+- 设置页“其他”分区在“隐私协议”上方有“应用备案信息”行（`settings_app_filing_row`），点击弹出标题“应用备案信息”、内容为“ICP备案信息：陕ICP备2026018470号-2A”和“公安备案信息：正在备案中”的对话框。备案号为加粗可点击链接（`ClickableSpan` + `LinkMovementMethod`，点击播 `Haptics.LINK` 并用 `ACTION_VIEW` 打开 `https://beian.miit.gov.cn/`），各段文案与链接地址是独立字符串资源；取得公安备案号后更新 `settings_app_filing_police`（及 README）即可。
 - `LICENSE`（仓库根）与 `res/raw/gpl3.txt` 必须字节一致；内容是官方 GPLv3 原文（35149 字节，sha256 `3972dc97…`）。改任意一个都要同步另一个，并跑 `python3 tools/verify_gesture_drawer.py`。
 - 抽屉右上角设置齿轮已移除，设置是正文普通菜单项（在“使用系统内置浏览器打开此页”后、“退出”前）；“关于”不再出现在抽屉。logo 连续点 5 次（间隔 800 ms）启动 `ObjectAnimator` 无限自转，关闭抽屉时取消并复位。
 

@@ -4,9 +4,17 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -506,12 +514,49 @@ public class SettingsActivity extends Activity {
     }
 
     private void showAppFilingDialog() {
-        new AlertDialog.Builder(this)
+        final int linkColor = getColor(R.color.ink);
+        SpannableStringBuilder content = new SpannableStringBuilder();
+        content.append(getString(R.string.settings_app_filing_icp_label));
+        int linkStart = content.length();
+        content.append(getString(R.string.settings_app_filing_icp_number));
+        int linkEnd = content.length();
+        content.setSpan(new StyleSpan(Typeface.BOLD), linkStart, linkEnd,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        content.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(View widget) {
+                Haptics.play(SettingsActivity.this, Haptics.LINK);
+                openExternal(getString(R.string.settings_app_filing_icp_url));
+            }
+
+            @Override
+            public void updateDrawState(TextPaint ds) {
+                ds.setColor(linkColor);
+                ds.setUnderlineText(false);
+            }
+        }, linkStart, linkEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        content.append("\n")
+                .append(getString(R.string.settings_app_filing_police));
+
+        AlertDialog filingDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.settings_app_filing)
-                .setMessage(R.string.settings_app_filing_pending)
+                .setMessage(content)
                 .setPositiveButton(R.string.about_close,
                         (dialog, which) -> Haptics.play(this, Haptics.TAP))
                 .show();
+        TextView messageView = filingDialog.findViewById(android.R.id.message);
+        if (messageView != null) {
+            messageView.setMovementMethod(LinkMovementMethod.getInstance());
+            messageView.setHighlightColor(Color.TRANSPARENT);
+        }
+    }
+
+    private void openExternal(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void hideKeyboard() {
