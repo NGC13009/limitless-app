@@ -75,7 +75,7 @@
     <string name="error_retry">重试</string>
 
     <string name="app_url">https://limitless.net.cn/</string>
-    <string name="app_copyright">limitless © Copyright 2021~2027 All right reserved</string>
+    <string name="app_copyright">limitless © Copyright 2021~2027 All rights reserved</string>
 
     <string name="about_title">关于 limitless APP</string>
     <string name="about_version">版本：v%1$s</string>

@@ -341,7 +341,7 @@ def main():
           and "R.string.app_url" in main_java)
     check("copyright is one shared resource used by About and footer",
           string_value("app_copyright")
-          == "limitless © Copyright 2021~2027 All right reserved"
+          == "limitless © Copyright 2021~2027 All rights reserved"
           and "R.string.app_copyright" in about_java)
 
     # --- GPLv3 源文件与内嵌副本 --------------------------------------------

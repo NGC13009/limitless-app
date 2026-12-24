@@ -97,7 +97,7 @@ font-family: -apple-system, "PingFang SC", BlinkMacSystemFont, "Segoe UI",
 
 ```html
   <footer style="text-align: center; margin-top: 0; padding: 12px 0; font-size: 0.78rem;">
-    <p><a href="/" style="color: #888; text-decoration: none !important" target="_self" rel="nofollow">limitless © Copyright 2021~2027 All right reserved</a></p>
+    <p><a href="/" style="color: #888; text-decoration: none !important" target="_self" rel="nofollow">limitless © Copyright 2021~2027 All rights reserved</a></p>
   </footer>
 ```
 
