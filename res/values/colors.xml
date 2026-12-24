@@ -4,6 +4,7 @@
     <color name="icon_bg">#EFEFEF</color>
     <color name="ink">#1E1E1E</color>
     <color name="ink_soft">#666666</color>
+    <color name="ink_muted">#999999</color>
     <color name="accent">#1E1E1E</color>
     <color name="white">#FFFFFF</color>
     <color name="ink_light">#F7F7F7</color>
@@ -15,7 +16,8 @@
     <color name="button_dark_border">#CCCCCC</color>
     <color name="drawer_scrim">#24000000</color>
     <color name="drawer_divider">#1F1E1E1E</color>
-    <color name="card_bg">#F9F9F9</color>
+    <color name="ripple_light">#1A1E1E1E</color>
+    <color name="card_bg">#FFFFFF</color>
     <color name="preview_bg">#E5E5E5</color>
     <color name="dialog_bg">#FAFAFA</color>
 </resources>

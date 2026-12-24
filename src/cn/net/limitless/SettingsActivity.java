@@ -57,6 +57,17 @@ public class SettingsActivity extends Activity {
             R.id.drawer_visible_exit,
     };
 
+    private static final int[] CARD_IDS = {
+            R.id.settings_card_appearance,
+            R.id.settings_card_drawer_items,
+            R.id.settings_card_gesture,
+            R.id.settings_card_ball,
+            R.id.settings_card_splash,
+            R.id.settings_card_haptics,
+            R.id.settings_card_update,
+            R.id.settings_card_other,
+    };
+
     private final List<FrameLayout> swatchHolders = new ArrayList<>();
 
     private TextView currentColorHex;
@@ -89,6 +100,7 @@ public class SettingsActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
         applySystemBars();
+        applyCardClipping();
         bindViews();
         bindStaticActions();
         populateSwatches();
@@ -103,6 +115,16 @@ public class SettingsActivity extends Activity {
         super.onResume();
         Haptics.setAnchor(getWindow().getDecorView());
         UpdateManager.resumePendingInstall(this);
+    }
+
+    /** 让卡片子视图（例如“其他”分区的行水波纹）按卡片圆角轮廓裁切。 */
+    private void applyCardClipping() {
+        for (int id : CARD_IDS) {
+            View card = findViewById(id);
+            if (card != null) {
+                card.setClipToOutline(true);
+            }
+        }
     }
 
     private void bindViews() {
