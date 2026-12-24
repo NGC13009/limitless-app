@@ -352,9 +352,9 @@ DEVELOPMENT_GUIDE.md      本文档
 ### 5.8 自动更新
 
 - 启动检查只在 `MainActivity.loadInitialPage()` 里调用 `UpdateManager.checkForUpdate(this, false)`：它本身只在开屏结束、隐私已同意后执行。不要挪到 `onCreate` 或开屏动画期间。
-- 检查前判断 `AppSettings.isAutoUpdateEnabled()`；关闭自动更新时启动检查不得发任何请求。手动检查 `checkForUpdate(activity, true)` 不受自动开关限制，也不因版本被忽略而隐藏。自动检查仅在「版本严格更高且不等于 `getIgnoredUpdateVersion()`」时弹窗；弹窗点“关闭”不记录忽略，点“忽略这次更新”才写 `update_ignored_version`。
+- 检查前判断 `AppSettings.isAutoUpdateEnabled()`；关闭自动更新时启动检查不得发任何请求。手动检查 `checkForUpdate(activity, true)` 不受自动开关限制，也不因版本被忽略而隐藏。自动检查仅在「版本严格更高且不等于 `getIgnoredUpdateVersion()`」时弹窗；弹窗点“关闭”不记录忽略，点“忽略此次”才写 `update_ignored_version`。
 - 版本文件：`https://limitless.net.cn/forDown/LAPP/version`（下载型 UTF-8 文本，不是网页），第一行版本号（可带 `v`），第二行 APK 文件名，其余行更新说明。解析与比较在纯 Java `UpdateInfo`：按数字段比较（`10.0 > 2.0.5`，缺段=0，忽略 `v` 与段前导零），不要字符串比较。下载 URL = 固定目录 + 第二行文件名。宿主测试 `tools/UpdateInfoTest.java`，由 `python3 tools/verify_update.py` 编译执行。
-- `UpdateDialog` 三按钮语义固定：更新（后台下载后尝试安装）、忽略这次更新（记录忽略版本）、关闭（仅关闭）。显示当前版本、最新版本、可点击复制的下载链接与可选更新说明（说明为空隐藏标题与正文）。
+- `UpdateDialog` 三按钮语义固定：更新（后台下载后尝试安装）、忽略此次（记录忽略版本）、关闭（仅关闭）。显示当前版本、最新版本、可点击复制的下载链接与可选更新说明（说明为空隐藏标题与正文）。
 - 下载：后台 `ExecutorService`，写应用私有缓存 `cacheDir/updates/update.apk`（`.part` + Content-Length 校验 + rename），经非导出只读 `UpdateApkProvider`（`content://` + `FLAG_GRANT_READ_URI_PERMISSION`）交给安装器；不要用 `file://` / `Uri.fromFile`。
 - 保留 `REQUEST_INSTALL_PACKAGES`；Android 8+ 无未知来源权限时先提示并跳 `ACTION_MANAGE_UNKNOWN_APP_SOURCES`，返回由 `UpdateManager.resumePendingInstall()` 续装；`MainActivity` 与 `SettingsActivity` 的 `onResume` 都接该钩子，新增 Activity 有安装入口也要接。
 - 新 App 必须替换更新服务器地址、目录结构、自定义文件格式（若沿用三行格式则继续同步版本单一来源）、Provider authority 与包名。

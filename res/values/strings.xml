@@ -180,7 +180,7 @@
     <string name="update_notes_title">更新说明</string>
     <string name="update_button_update">更新</string>
     <string name="update_button_downloading">下载中…</string>
-    <string name="update_button_ignore">忽略这次更新</string>
+    <string name="update_button_ignore">忽略此次</string>
     <string name="update_button_close">关闭</string>
     <string name="update_url_copied">下载链接已复制</string>
     <string name="update_ignored">已忽略此版本更新</string>

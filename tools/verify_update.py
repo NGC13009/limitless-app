@@ -267,7 +267,7 @@ def main():
           and "setPaintFlags" in dialog_flat)
     check("dialog has the requested update / ignore / close buttons",
           string_value("update_button_update") == "更新"
-          and string_value("update_button_ignore") == "忽略这次更新"
+          and string_value("update_button_ignore") == "忽略此次"
           and string_value("update_button_close") == "关闭"
           and "setPositiveButton(R.string.update_button_update"
           in dialog_flat

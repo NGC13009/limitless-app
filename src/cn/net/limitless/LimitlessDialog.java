@@ -235,8 +235,8 @@ final class LimitlessDialog {
     }
 
     /**
-     * 1–2 个按钮横向等宽排列；3 个按钮（更新弹窗的忽略/关闭/更新）在三等分宽度下
-     * 无法容纳“忽略这次更新”，改为纵向整行排列。可见按钮之间保留 10dp 间距。
+     * 1–2 个按钮横向等宽排列；3 个按钮（更新弹窗的忽略此次/关闭/更新）改为纵向
+     * 整行排列，避免窄屏三等分宽度挤压按钮文案。可见按钮之间保留 10dp 间距。
      */
     private void arrangeButtons(LinearLayout buttonRow) {
         TextView[] buttons = {neutralButton, negativeButton, positiveButton};
