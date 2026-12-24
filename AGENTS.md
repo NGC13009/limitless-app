@@ -88,7 +88,7 @@
 
 - **红线：应用内弹窗不要用原生 `android.app.AlertDialog` / `AlertDialog.Builder`**，统一走 `LimitlessDialog`（`res/layout/dialog_card.xml` + `MaxHeightScrollView.java`）。卡片背景 `@drawable/bg_dialog`：14dp 圆角、`card_bg`（#FFFFFF）填充、1dp `ink` 描边（对齐设置页卡片样式说明）；窗口背景透明、`FLAG_DIM_BEHIND`、dim 0.42、宽度为屏宽 92%（上限 560dp）。
 - 标题 20sp `sans-serif-medium` ink；正文 15sp ink、行距 4dp；正文容器为 `MaxHeightScrollView`（最大 62% 屏高，内容短时按内容收缩），长文本（GPLv3）滚动；正文为 `Spanned` 时自动 `LinkMovementMethod` + 透明高亮（关于/备案的 `ClickableSpan` 保持加粗无下划线）。
-- 按钮统一 `Limitless.DialogButton`（`bg_dialog_button` 圆角 ripple、`sans-serif-medium` 15sp ink、minHeight 44dp、等宽）：`neutral`、`negative`、`positive` 从左到右排布，未配置的按钮隐藏；`Builder` 默认点击后自动 `dismiss`，需要校验前阻止关闭时像以前一样 `setPositiveButton(..., null)` 后在 `show()` 之后 `getButton(LimitlessDialog.BUTTON_POSITIVE).setOnClickListener(...)` 接管并手动 `dismiss()`。
+- 按钮统一 `Limitless.DialogButton`，继承 `Limitless.Button.Dark` 并复用 `bg_button_dark`（14dp 圆角、`#1E1E1E` 底、1dp `#CCCCCC` 描边、白色 ripple、`#EFEFEF` 字、`sans-serif-medium` 14sp、minHeight 44dp）；可见按钮之间留 10dp 间距，1–2 个按钮横向等宽，3 个按钮（更新弹窗的忽略 / 关闭 / 更新）纵向整行排列；`neutral`、`negative`、`positive` 按此顺序排布，未配置的按钮隐藏；不要恢复 `bg_dialog_button.xml` 或纯文字按钮。`Builder` 默认点击后自动 `dismiss`，需要校验前阻止关闭时像以前一样 `setPositiveButton(..., null)` 后在 `show()` 之后 `getButton(LimitlessDialog.BUTTON_POSITIVE).setOnClickListener(...)` 接管并手动 `dismiss()`。
 - 自定义内容布局（`dialog_update`、`dialog_add_favorite`、`dialog_rename_favorite`、`dialog_offline_cache`）只提供内容，不再自带 24dp 横向内边距，也不要用 ScrollView 包一层；离线缓存的“取消”改由弹窗 negative 按钮承载。首次启动隐私弹窗仍使用独立 `Dialog` + `dialog_privacy.xml`，但背景同样使用 `@drawable/bg_dialog`。
 - 旧 `dialog_bg.xml` / `dialog_bg` 颜色已删除，不要恢复。
 

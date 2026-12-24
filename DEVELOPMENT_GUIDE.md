@@ -100,7 +100,7 @@
 | 分隔线 | 1 dp、`drawer_divider` |
 | 抽屉默认外观 | 不透明度 25%、磨砂 30 dp、宽度 70%（可调 0–100% / 0–30 dp / 60–90%），颜色默认 `#FFEFEFEF` |
 | 悬浮按钮 | 圆形、边缘吸附；显示模式：默认显示（上滑出现/下滑隐藏）、默认隐藏、持续显示 |
-| 对话框 | 统一 `LimitlessDialog` 卡片弹窗（`res/layout/dialog_card.xml` + `MaxHeightScrollView`）：`bg_dialog`（`#FFFFFF`、14dp 圆角、1dp `ink` 描边）、可滚动正文（最大 62% 屏高）、底部等宽纯文字按钮 `Limitless.DialogButton`；禁止使用原生 `AlertDialog` 外观 |
+| 对话框 | 统一 `LimitlessDialog` 卡片弹窗（`res/layout/dialog_card.xml` + `MaxHeightScrollView`）：`bg_dialog`（`#FFFFFF`、14dp 圆角、1dp `ink` 描边）、可滚动正文（最大 62% 屏高）、底部深色实心圆角按钮 `Limitless.DialogButton`（继承 `Limitless.Button.Dark`，`#1E1E1E` 底、`#EFEFEF` 字、14dp 圆角、44dp 高，1–2 个横向等宽、3 个纵向整行，按钮间距 10dp）；禁止使用原生 `AlertDialog` 外观 |
 | 富文本 | 需要粗体标签的文案用字符串资源里的 `<b>...</b>`（aapt2 编译成 styled string），不要在 Java 里拼 Spannable 富文本 |
 
 ### 2.3 文案与资源风格

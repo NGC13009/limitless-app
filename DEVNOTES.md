@@ -3,13 +3,26 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.11`（versionCode 43）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.12`（versionCode 44）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
 
 > 开发环境说明：项目现已转为电脑开发、构建、校验与发布，电脑上没有手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，产物保存在 `dist/` 并通过发布脚本上传更新服务器。下方历史版本记录中出现的真机安装、`/sdcard/Download/DSH-Go/`、DSH Go 手机侧说明属于早期在手机上使用 DSH Go 开发时的流程，现已过期，仅作历史记录。
+
+## 1.0.12 的变化
+
+### 弹窗按钮改为深色实心圆角样式
+
+- `Limitless.DialogButton` 改为继承 `Limitless.Button.Dark`：复用 `bg_button_dark`（14dp 圆角、`#1E1E1E` 底、1dp `#CCCCCC` 描边、白色 ripple）与 `button_dark_text`（`#EFEFEF`）、`sans-serif-medium` 14sp、minHeight 44dp；删除 `bg_dialog_button.xml`，不恢复纯文字按钮。卡片底部 padding 改为 20dp、按钮行 `marginTop` 改为 16dp，可见按钮之间 10dp 间距：1–2 个按钮横向等宽，3 个按钮（更新弹窗的忽略 / 关闭 / 更新）由 `LimitlessDialog.arrangeButtons()` 改为纵向整行排列；首次启动隐私弹窗 `dialog_privacy.xml` 的按钮保持不变。
+- 测试与文档：`tools/verify_card_dialogs.py` 更新为校验深色按钮复用、10dp 间距与 3 按钮纵向排列（13 项）；同步更新 `README.md`、`AGENTS.md`、`DEVELOPMENT_GUIDE.md`。
+- 验证：`verify_card_dialogs.py` **13/13 PASS**；`verify_update.py` **34/34 PASS**；`verify_drawer_favorites.py` **59/59 PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_legal_pages.py` **35/35 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**。
+
+### 验证与构建（1.0.12）
+
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.12` / `VERSION_CODE=44`；`dist/Limitless-1.0.12.apk`（316009 字节，sha256 `864457346d891a50572e454c52c806b6ed07d2bea0d8c86455f302095de75e85`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 44 / versionName 1.0.12、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；`dist/version` 为 `v1.0.12` / `Limitless-1.0.12.apk` / `弹窗按钮改为深色实心圆角样式`，已运行 `pwsh tools/publish_update.ps1 -Notes ...` 上传至 `https://limitless.net.cn/forDown/LAPP/`。
+- **版本控制**：已提交并推送 `main`，打 `v1.0.12` 标签并推送。当前开发/构建/发布均在电脑完成（无手机环境或测试目录），APK 留在 `dist/` 并已发布更新服务器；真机安装与手感验证按需由用户自行完成。
 
 ## 1.0.11 的变化
 

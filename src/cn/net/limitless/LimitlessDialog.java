@@ -20,7 +20,8 @@ import android.widget.TextView;
 
 /**
  * Limitless 卡片风格弹窗：白底、14dp 圆角、1dp 近黑描边，标题在左上、正文可滚动、
- * 底部等宽纯文字按钮。应用内弹窗统一走这个实现，避免退回原生 AlertDialog 外观。
+ * 底部为深色实心圆角按钮（#1E1E1E 底、#EFEFEF 字）。应用内弹窗统一走这个实现，
+ * 避免退回原生 AlertDialog 外观。
  */
 final class LimitlessDialog {
 
@@ -33,6 +34,7 @@ final class LimitlessDialog {
     private static final float DIM_AMOUNT = 0.42f;
     private static final float MAX_BODY_HEIGHT_RATIO = 0.62f;
     private static final int TITLE_BODY_GAP_DP = 12;
+    private static final int BUTTON_GAP_DP = 10;
 
     private final Dialog dialog;
     private final TextView positiveButton;
@@ -182,6 +184,7 @@ final class LimitlessDialog {
                 builder.negativeListener, BUTTON_NEGATIVE);
         configureButton(neutralButton, builder.neutralText,
                 builder.neutralListener, BUTTON_NEUTRAL);
+        arrangeButtons(buttonRow);
         boolean hasButtons = positiveButton.getVisibility() == View.VISIBLE
                 || negativeButton.getVisibility() == View.VISIBLE
                 || neutralButton.getVisibility() == View.VISIBLE;
@@ -229,6 +232,45 @@ final class LimitlessDialog {
                 }
             }
         });
+    }
+
+    /**
+     * 1–2 个按钮横向等宽排列；3 个按钮（更新弹窗的忽略/关闭/更新）在三等分宽度下
+     * 无法容纳“忽略这次更新”，改为纵向整行排列。可见按钮之间保留 10dp 间距。
+     */
+    private void arrangeButtons(LinearLayout buttonRow) {
+        TextView[] buttons = {neutralButton, negativeButton, positiveButton};
+        int visibleCount = 0;
+        for (TextView button : buttons) {
+            if (button.getVisibility() == View.VISIBLE) {
+                visibleCount++;
+            }
+        }
+        boolean stacked = visibleCount > 2;
+        buttonRow.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        int gap = dp(buttonRow.getContext(), BUTTON_GAP_DP);
+        boolean first = true;
+        for (TextView button : buttons) {
+            if (button.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            LinearLayout.LayoutParams params =
+                    (LinearLayout.LayoutParams) button.getLayoutParams();
+            params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            if (stacked) {
+                params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                params.weight = 0f;
+                params.setMarginStart(0);
+                params.topMargin = first ? 0 : gap;
+            } else {
+                params.width = 0;
+                params.weight = 1f;
+                params.setMarginStart(first ? 0 : gap);
+                params.topMargin = 0;
+            }
+            button.setLayoutParams(params);
+            first = false;
+        }
     }
 
     void show() {

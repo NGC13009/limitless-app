@@ -7,7 +7,7 @@
     android:paddingStart="24dp"
     android:paddingTop="22dp"
     android:paddingEnd="24dp"
-    android:paddingBottom="10dp">
+    android:paddingBottom="20dp">
 
     <TextView
         android:id="@+id/dialog_card_title"
@@ -48,12 +48,14 @@
         </LinearLayout>
     </cn.net.limitless.MaxHeightScrollView>
 
+    <!-- 1–2 个按钮横向等宽，3 个按钮纵向整行；间距由 LimitlessDialog.arrangeButtons 设置。 -->
     <LinearLayout
         android:id="@+id/dialog_card_buttons"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="16dp"
         android:baselineAligned="false"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         android:visibility="gone">
 

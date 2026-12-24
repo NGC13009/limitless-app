@@ -4,7 +4,7 @@
 覆盖：
   * 弹窗卡片背景 `bg_dialog`：14dp 圆角、#FFFFFF 填充、1dp ink 描边（对齐设置页卡片样式说明）；
   * 所有应用弹窗统一走 `LimitlessDialog`，不再使用原生 `AlertDialog`；正文可滚动且有最大高度，
-    富文本正文自动应用 `LinkMovementMethod`，底部为等宽纯文字按钮；
+    富文本正文自动应用 `LinkMovementMethod`，底部为深色实心圆角按钮（#1E1E1E 底、#EFEFEF 字）；
   * 首次启动隐私弹窗同步使用 `bg_dialog` 卡片背景，更新/收藏/离线缓存对话框布局不再自带宽边距；
   * 侧栏“收藏此页面”入口与悬浮按钮长按共用预填确认对话框。
 
@@ -65,7 +65,7 @@ def string_value(name):
 
 def main():
     bg_dialog = read(DRAWABLE / "bg_dialog.xml")
-    bg_dialog_button = read(DRAWABLE / "bg_dialog_button.xml")
+    bg_button_dark = read(DRAWABLE / "bg_button_dark.xml")
     dialog_card = read(LAYOUT / "dialog_card.xml")
     styles = read(VALUES / "styles.xml")
     colors = read(VALUES / "colors.xml")
@@ -87,13 +87,29 @@ def main():
           and 'android:color="@color/card_bg"' in bg_dialog
           and 'android:width="1dp"' in bg_dialog
           and 'android:color="@color/ink"' in bg_dialog)
-    check("dialog buttons use a restrained ripple and style tokens",
-          'android:color="@color/ripple_light"' in bg_dialog_button
-          and '<style name="Limitless.DialogButton"' in styles
-          and 'android:background">@drawable/bg_dialog_button' in styles
-          and 'android:minHeight">44dp' in styles
-          and 'android:textColor">@color/ink' in styles
-          and 'android:textSize">15sp' in styles)
+    dark_style_start = styles.find('<style name="Limitless.Button.Dark"')
+    dark_style_end = styles.find('</style>', dark_style_start)
+    dark_style = styles[dark_style_start:dark_style_end]
+    check("dialog buttons reuse the dark filled style with #1E1E1E background and #EFEFEF text",
+          'android:color="@color/button_dark_bg"' in bg_button_dark
+          and 'android:color="@color/button_dark_border"' in bg_button_dark
+          and 'android:radius="14dp"' in bg_button_dark
+          and 'name="button_dark_bg">#1E1E1E<' in colors
+          and 'name="button_dark_text">#EFEFEF<' in colors
+          and not (DRAWABLE / "bg_dialog_button.xml").exists()
+          and dark_style_start >= 0
+          and 'android:background">@drawable/bg_button_dark' in dark_style
+          and 'android:textColor">@color/button_dark_text' in dark_style
+          and '<style name="Limitless.DialogButton" parent="Limitless.Button.Dark">' in styles
+          and 'android:minHeight">44dp' in styles)
+    check("dialog button row keeps 10dp gaps and stacks three actions vertically",
+          "BUTTON_GAP_DP = 10" in dialog_java
+          and "visibleCount > 2" in dialog_java
+          and "LinearLayout.VERTICAL" in dialog_java
+          and "setMarginStart(first ? 0 : gap)" in dialog_java
+          and "params.topMargin = first ? 0 : gap" in dialog_java
+          and 'android:layout_marginTop="16dp"' in dialog_card
+          and 'android:paddingBottom="20dp"' in dialog_card)
     check("first-launch privacy dialog uses the shared card background",
           'android:background="@drawable/bg_dialog"' in privacy_layout)
 
