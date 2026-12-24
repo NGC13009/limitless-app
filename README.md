@@ -270,7 +270,7 @@ python3 tools/make_app_icon.py
 
 1. git提交，推送，打上tag标签并推送。
 
-2. 编辑`dist/version`内容：
+2. 编辑`dist/version`内容（也可以运行时用脚本的 `-Notes` 参数自动写入）：
     - utf-8，LF（如果没有则创建一个）
     - 第一行是版本号，与最新版相同。格式
     - 第二行是apk的文件名，包含后缀。
@@ -283,7 +283,18 @@ python3 tools/make_app_icon.py
     修复输入框无法输入的问题
     ```
 
-3. 将apk和version两个文件，通过`scp`命令，推送到 `root@limitless.net.cn:/www/wwwroot/limitless.net.cn/forDown/LAPP/`
+3. 运行 PowerShell 发布脚本，把 `dist/Limitless-<版本>.apk` 和 `dist/version` 上传到 `root@limitless.net.cn:/www/wwwroot/limitless.net.cn/forDown/LAPP/`（需要本机已配置 SSH 密钥登录）：
+
+    ```powershell
+    pwsh tools/publish_update.ps1
+    # 或直接用 -Notes 写入本次更新说明（会覆盖 dist/version）：
+    pwsh tools/publish_update.ps1 -Notes "修复输入框无法输入的问题"
+    # 只校验、不上传：
+    pwsh tools/publish_update.ps1 -DryRun
+    ```
+
+    上传前脚本会校验 APK、`dist/version` 与 `version.properties` 的版本一致，并检查服务器上的 `version` 必须小于本地版本（否则提示先递增 `version.properties` 的版本号并重新构建）。通过后先上传 APK，再把 `version` 上传为 `version.part`，在服务器上校验两个文件的 SHA-256 后原子替换 `version`。可用 `-Server` / `-RemoteDir` 覆盖默认登录目标与更新目录。
+
 4. 之后，用户即可在启动软件后收到更新提示。
 
 ## 中华人民共和国大陆地区的合规性
