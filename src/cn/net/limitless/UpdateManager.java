@@ -1,7 +1,6 @@
 package cn.net.limitless;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -358,7 +357,7 @@ final class UpdateManager {
     }
 
     private static void showInstallPermissionDialog(final Activity activity) {
-        new AlertDialog.Builder(activity)
+        new LimitlessDialog.Builder(activity)
                 .setTitle(R.string.update_install_permission_title)
                 .setMessage(R.string.update_install_permission_message)
                 .setNegativeButton(R.string.update_cancel,

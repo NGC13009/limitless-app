@@ -7,6 +7,7 @@
     <string name="menu_refresh">刷新</string>
     <string name="menu_share">分享此页（系统内置）</string>
     <string name="menu_copy_link">复制此页访问链接</string>
+    <string name="menu_favorite">收藏此页面</string>
     <string name="menu_browser">使用系统内置浏览器打开此页</string>
     <string name="menu_offline_cache">离线缓存当前页</string>
     <string name="menu_exit">退出</string>
@@ -133,7 +134,7 @@
     <string name="settings_restored">已恢复默认外观</string>
 
     <string name="settings_drawer_items">显示的功能按钮</string>
-    <string name="settings_drawer_items_note">主页和设置始终显示，其余功能按钮可在这里隐藏。长按 APP 悬浮操作按钮可收藏当前页面；长按收藏项可拖动排序，松开后可在菜单中重命名或移除。</string>
+    <string name="settings_drawer_items_note">主页和设置始终显示，其余功能按钮可在这里隐藏。点击侧栏“收藏此页面”或长按 APP 悬浮操作按钮可收藏当前页面；长按收藏项可拖动排序，松开后可在菜单中重命名或移除。</string>
 
     <string name="settings_ball_desc">这个按钮是limitless APP的操作按钮，用于打开左侧菜单栏</string>
     <string name="settings_ball_visibility">显示方式</string>

@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src" / "cn" / "net" / "limitless"
 SETTINGS = SRC / "SettingsActivity.java"
 ABOUT = SRC / "AboutDialog.java"
+DIALOG = SRC / "LimitlessDialog.java"
 BUILD = ROOT / "build.sh"
 STRINGS = ROOT / "res" / "values" / "strings.xml"
 SETTINGS_LAYOUT = ROOT / "res" / "layout" / "activity_settings.xml"
@@ -53,6 +54,7 @@ def main():
     build_sh = read(BUILD)
     settings_java = read(SETTINGS)
     about_java = read(ABOUT)
+    dialog_java = read(DIALOG)
     settings_layout = read(SETTINGS_LAYOUT)
 
     # --- 版本与签名密钥 --------------------------------------------------
@@ -95,8 +97,10 @@ def main():
     check("ICP filing number is a bold clickable link opening the browser",
           "new StyleSpan(Typeface.BOLD)" in settings_java
           and "new ClickableSpan()" in settings_java
+          and "message instanceof Spanned" in dialog_java
           and "setMovementMethod(LinkMovementMethod.getInstance())"
-          in settings_java
+          in dialog_java
+          and "new LimitlessDialog.Builder(this)" in settings_java
           and "Haptics.LINK" in settings_java
           and "R.string.settings_app_filing_icp_url" in settings_java
           and "new Intent(Intent.ACTION_VIEW, Uri.parse(url))" in settings_java

@@ -304,6 +304,15 @@
                     android:textSize="15sp" />
 
                 <Switch
+                    android:id="@+id/drawer_visible_favorite"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="@string/menu_favorite"
+                    android:textColor="@color/ink"
+                    android:textSize="15sp" />
+
+                <Switch
                     android:id="@+id/drawer_visible_offline_cache"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

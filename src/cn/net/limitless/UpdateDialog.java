@@ -1,13 +1,11 @@
 package cn.net.limitless;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Paint;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -67,8 +65,7 @@ final class UpdateDialog {
             notesView.setText(info.notes);
         }
 
-        final AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setIcon(R.drawable.logo_infinity)
+        final LimitlessDialog dialog = new LimitlessDialog.Builder(activity)
                 .setTitle(R.string.update_dialog_title)
                 .setView(content)
                 .setPositiveButton(R.string.update_button_update,
@@ -83,12 +80,12 @@ final class UpdateDialog {
                 .create();
         dialog.show();
 
-        final Button updateButton =
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        final Button ignoreButton =
-                dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-        final Button closeButton =
-                dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        final TextView updateButton =
+                dialog.getButton(LimitlessDialog.BUTTON_POSITIVE);
+        final TextView ignoreButton =
+                dialog.getButton(LimitlessDialog.BUTTON_NEUTRAL);
+        final TextView closeButton =
+                dialog.getButton(LimitlessDialog.BUTTON_NEGATIVE);
         final boolean[] downloading = {false};
 
         updateButton.setOnClickListener(new View.OnClickListener() {

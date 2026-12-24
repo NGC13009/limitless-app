@@ -2,11 +2,11 @@
 """校验抽屉可见性与收藏功能的回归检查。
 
 覆盖：
-  * 六个可隐藏抽屉命令（刷新 / 分享 / 复制链接 / 离线缓存当前页 / 内置浏览器 / 退出）的逐按钮可见性设置，而主页和设置没有可见性开关，始终会被重建到抽屉中；
+  * 七个可隐藏抽屉命令（刷新 / 分享 / 复制链接 / 收藏此页面 / 离线缓存当前页 / 内置浏览器 / 退出）的逐按钮可见性设置，而主页和设置没有可见性开关，始终会被重建到抽屉中；
   * 有序 URL 快捷方式收藏列表：在共享偏好文件中以 JSON 持久化、仅在键不存在时写入默认项（精确的标题/URL）、从当前页添加（重复/非法地址防护）、经现有 URL 路由打开、重命名对话框、移除，以及仅在存在收藏时才显示的分隔符；
   * 长按收藏项排序（触摸状态机、拖动视觉位移/让位、目标索引、REORDER_TICK、松手保存）以及原地长按上下文菜单（重命名/移除）；
   * 设置页与 FloatingBallView 中可配置的 500..2000 ms 悬浮按钮收藏长按时间（默认 1000 ms，步进 100 ms）；
-  * 长按悬浮菜单按钮收藏当前页面（短按打开抽屉；长按打开预填且可编辑的标题/URL 确认对话框；抽屉功能行不再通过长按添加收藏）；
+  * 侧栏“收藏此页面”命令与长按悬浮菜单按钮两种收藏入口（都打开预填且可编辑的标题/URL 确认对话框；抽屉功能行本身不再通过长按添加收藏）；
   * 三个新语义触感效果及其原生/回退映射；
   * 侧栏 logo 彩蛋点击使用专门的满量程 LOGO_TAP / LOGO_SPIN 效果，仅跳过首选的系统原生常量（该路径不乘强度档位），使原语/波形播放达到当前配置档位允许的最强反馈（轻柔 0.60 / 标准 0.85 / 强劲 1.00），同时保留原生手势/点击和预定义回退在波形之前，确保没有原语的设备不会退化成普通震动；
   * 每个侧栏行（功能命令与收藏）共用同一个固定满量程 DRAWER_TAP 效果，达到所设档位最大值，并保持原语组合（原生 LRA 效果）优先，原生/预定义回退位于波形之前；
@@ -99,7 +99,7 @@ def main():
           "code=%r name=%r" % (version_code, version_name))
 
     # --- 抽屉按钮可见性设置 ----------------------------------------------
-    check("AppSettings defines the six hideable drawer ids and shared keys",
+    check("AppSettings defines the seven hideable drawer ids and shared keys",
           'KEY_FAVORITES = "drawer_favorites_v1"' in app_settings
           and 'KEY_DRAWER_ITEM_HIDDEN_PREFIX = "drawer_item_hidden_"' in app_settings
           and all(('DRAWER_ITEM_%s = "%s"' % pair) in app_settings
@@ -107,6 +107,7 @@ def main():
                       ("REFRESH", "refresh"),
                       ("SHARE", "share"),
                       ("COPY_LINK", "copy_link"),
+                      ("FAVORITE", "favorite"),
                       ("OFFLINE_CACHE", "offline_cache"),
                       ("BROWSER", "browser"),
                       ("EXIT", "exit"),
@@ -115,6 +116,7 @@ def main():
           and "DRAWER_ITEM_REFRESH," in app_settings
           and "DRAWER_ITEM_SHARE," in app_settings
           and "DRAWER_ITEM_COPY_LINK," in app_settings
+          and "DRAWER_ITEM_FAVORITE," in app_settings
           and "DRAWER_ITEM_OFFLINE_CACHE," in app_settings
           and "DRAWER_ITEM_BROWSER," in app_settings
           and "DRAWER_ITEM_EXIT," in app_settings)
@@ -152,25 +154,27 @@ def main():
           and "MAX_FAVORITE_LONG_PRESS_MS" in long_press_set)
 
     # --- 设置界面 ----------------------------------------------------------
-    switch_ids = ("refresh", "share", "copy", "offline_cache", "browser", "exit")
-    check("settings layout contains switches for exactly the six hideable commands",
+    switch_ids = ("refresh", "share", "copy", "favorite", "offline_cache", "browser", "exit")
+    check("settings layout contains switches for exactly the seven hideable commands",
           all(('android:id="@+id/drawer_visible_%s"' % suffix) in settings_layout
               for suffix in switch_ids)
           and "drawer_visible_home" not in settings_layout
           and "drawer_visible_settings" not in settings_layout
-          and settings_layout.count('android:id="@+id/drawer_visible_') == 6
+          and settings_layout.count('android:id="@+id/drawer_visible_') == 7
           and '@string/menu_refresh' in settings_layout
           and '@string/menu_share' in settings_layout
           and '@string/menu_copy_link' in settings_layout
+          and '@string/menu_favorite' in settings_layout
           and '@string/menu_offline_cache' in settings_layout
           and '@string/menu_browser' in settings_layout
           and '@string/menu_exit' in settings_layout
           and '@string/settings_drawer_items' in settings_layout
           and '@string/settings_drawer_items_note' in settings_layout)
-    check("settings section copy tells the user about hiding and long-press favorites",
+    check("settings section copy tells the user about hiding and both favorite entries",
           string_value("settings_drawer_items") == "显示的功能按钮"
           and "主页和设置始终显示" in (string_value("settings_drawer_items_note") or "")
-          and "长按 APP 悬浮操作按钮可收藏当前页面" in (string_value("settings_drawer_items_note") or "")
+          and "点击侧栏“收藏此页面”或长按 APP 悬浮操作按钮可收藏当前页面"
+          in (string_value("settings_drawer_items_note") or "")
           and "长按任意功能按钮" not in (string_value("settings_drawer_items_note") or "")
           and "拖动排序" in (string_value("settings_drawer_items_note") or "")
           and "重命名或移除" in (string_value("settings_drawer_items_note") or ""))
@@ -179,6 +183,7 @@ def main():
           and "drawer_visible_refresh" in settings_java
           and "drawer_visible_share" in settings_java
           and "drawer_visible_copy" in settings_java
+          and "drawer_visible_favorite" in settings_java
           and "drawer_visible_offline_cache" in settings_java
           and "drawer_visible_browser" in settings_java
           and "drawer_visible_exit" in settings_java
@@ -226,6 +231,7 @@ def main():
             ("ic_menu_refresh", "menu_refresh", "DRAWER_ITEM_REFRESH"),
             ("ic_menu_share", "menu_share", "DRAWER_ITEM_SHARE"),
             ("ic_menu_copy", "menu_copy_link", "DRAWER_ITEM_COPY_LINK"),
+            ("ic_menu_favorite_add", "menu_favorite", "DRAWER_ITEM_FAVORITE"),
             ("ic_menu_offline", "menu_offline_cache", "DRAWER_ITEM_OFFLINE_CACHE"),
             ("ic_menu_browser", "menu_browser", "DRAWER_ITEM_BROWSER"),
             ("ic_menu_exit", "menu_exit", "DRAWER_ITEM_EXIT")):
@@ -233,6 +239,17 @@ def main():
                    r"AppSettings\.%s," % (icon, title, item_id))
         check("setupDrawer registers %s with its visibility id" % item_id,
               re.search(pattern, setup_body) is not None)
+    copy_pos = setup_body.find("R.string.menu_copy_link")
+    favorite_pos = setup_body.find("R.string.menu_favorite")
+    offline_pos = setup_body.find("R.string.menu_offline_cache")
+    favorite_block = (setup_body[favorite_pos:offline_pos]
+                      if 0 <= favorite_pos < offline_pos else "")
+    check("sidebar favorite-current-page row invokes the shared favorite dialog flow",
+          string_value("menu_favorite") == "收藏此页面"
+          and copy_pos >= 0 and 0 <= copy_pos < favorite_pos < offline_pos
+          and "AppSettings.DRAWER_ITEM_FAVORITE" in favorite_block
+          and "addCurrentPageToFavorites();" in favorite_block
+          and "setOnLongClickListener" not in favorite_block)
     home_call = re.search(
         r"addDrawerItem\(R\.drawable\.ic_menu_home, R\.string\.menu_home,\s*"
         r"null,\s*new Runnable\(\)", setup_body)
@@ -274,7 +291,7 @@ def main():
           and "setOnLongClickListener" not in create_body
           and "addCurrentPageToFavorites" not in create_body)
     floating_body = method_body(strip_comments(main_java), "setupFloatingBall")
-    check("long-pressing the floating menu button favorites the current page",
+    check("floating menu button long-press also favorites the current page",
           "menuButton.setOnClickListener" in floating_body
           and "Haptics.play(MainActivity.this, Haptics.DRAWER_OPEN);" in floating_body
           and "openDrawer();" in floating_body

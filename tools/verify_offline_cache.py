@@ -111,19 +111,20 @@ def main():
           and string_value("offline_cache_incomplete") == "部分页面资源未能缓存，未保存离线页面"
           and string_value("offline_cache_too_large") == "页面资源过大，未保存离线页面"
           and string_value("offline_link_blocked") == "离线页面仅支持页内跳转")
-    check("offline drawer item is the sixth hideable command and has its own switch",
+    check("offline drawer item is the seventh hideable command and has its own switch",
           'DRAWER_ITEM_OFFLINE_CACHE = "offline_cache"' in app_settings
           and "DRAWER_ITEM_OFFLINE_CACHE," in app_settings
           and 'android:id="@+id/drawer_visible_offline_cache"' in settings_layout
           and "@string/menu_offline_cache" in settings_layout
           and "R.id.drawer_visible_offline_cache," in settings_java
-          and settings_layout.count('android:id="@+id/drawer_visible_') == 6)
+          and settings_layout.count('android:id="@+id/drawer_visible_') == 7)
     check("offline drawer icon, dialog layout and raw script resources exist",
           OFFLINE_ICON.exists()
           and "<vector" in read(OFFLINE_ICON)
           and DIALOG_LAYOUT.exists()
-          and 'android:id="@+id/offline_cache_cancel"' in dialog_layout
           and "ProgressBar" in dialog_layout
+          and "@string/offline_cache_message" in dialog_layout
+          and "offline_cache_cancel" not in dialog_layout
           and SCRIPT_JS.exists()
           and "R.raw.offline_snapshot" in script_java)
     check("no new permissions are added",
@@ -324,6 +325,8 @@ def main():
           and "webView.addJavascriptInterface(offlineBridgeHost, OfflineSnapshotBridge.JS_NAME);"
           in configure_webview
           and "R.layout.dialog_offline_cache" in start_body
+          and "R.string.offline_cache_cancel" in start_body
+          and "setNegativeButton(" in start_body
           and "new OfflineSnapshotBridge(this, url," in start_body
           and "offlineBridgeHost.setActive(bridge);" in start_body
           and "addJavascriptInterface" not in start_body

@@ -3,11 +3,26 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.10`（versionCode 42）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.11`（versionCode 43）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
+
+## 1.0.11 的变化
+
+### 卡片弹窗：关于 / 更新 / 确认 / 收藏 / 离线缓存统一 Limitless 样式
+
+- 新增 `LimitlessDialog`（`res/layout/dialog_card.xml` + `MaxHeightScrollView`）：窗口透明、dim 0.42、宽 92% 屏（上限 560dp），卡片背景 `@drawable/bg_dialog`（`card_bg` `#FFFFFF`、14dp 圆角、1dp `ink` 描边，对齐设置页卡片样式说明）；标题 20sp `sans-serif-medium`、正文 15sp ink 行距 4dp；正文为 `Spanned` 时自动应用 `LinkMovementMethod` + 透明高亮；底部为等宽纯文字按钮（`Limitless.DialogButton`：`bg_dialog_button` 圆角 ripple、`sans-serif-medium` 15sp ink、minHeight 44dp），按 neutral / negative / positive 实现左 / 中 / 右排布（对应更新弹窗“忽略这次更新 / 关闭 / 更新”）。正文最大 62% 屏高，GPLv3 等长文本在卡片内滚动。
+- 全应用迁移：`AboutDialog`（关于、GPLv3、组件列表）、`UpdateDialog`、`UpdateManager` 安装权限提示、`SettingsActivity`（恢复默认外观、关闭自动更新、应用备案信息）、`MainActivity`（收藏 / 重命名收藏、离线缓存进度）全部改用 `LimitlessDialog.Builder`，源码不再使用原生 `AlertDialog`；`dialog_update`、`dialog_add_favorite`、`dialog_rename_favorite`、`dialog_offline_cache` 去掉外层 24dp 内边距（由卡片统一提供），`dialog_update` 去掉嵌套 `ScrollView`，离线缓存“取消”改由弹窗 negative 按钮承载；首次启动隐私弹窗仍为独立 `Dialog`，背景改用 `@drawable/bg_dialog`。删除旧 `dialog_bg.xml` 与 `dialog_bg` 颜色。所有按钮文案与触感（TAP / LINK / SUCCESS / ERROR 等）保持不变。
+- 侧栏新增可隐藏功能“收藏此页面”（`menu_favorite`、`ic_menu_favorite_add` 书签加号图标、`DRAWER_ITEM_FAVORITE = "favorite"`），位于“复制此页访问链接”后、“离线缓存当前页”前；点击关闭抽屉后调用 `addCurrentPageToFavorites()`，与长按悬浮按钮共用预填确认收藏框。设置页“显示的功能按钮”新增 `drawer_visible_favorite` 开关（7 个开关），说明文案同时提到两种收藏入口；`SettingsActivity.DRAWER_VISIBILITY_SWITCH_IDS`、`AppSettings.HIDEABLE_DRAWER_ITEMS` 与布局顺序一致。
+- 测试与文档：新增 `tools/verify_card_dialogs.py` 12 项；同步更新 `verify_drawer_favorites.py`（59/59）、`verify_offline_cache.py`（38/38）、`verify_gesture_drawer.py`、`verify_app_info.py` 中弹窗 / 侧栏断言；更新 `README.md`、`AGENTS.md`、`DEVELOPMENT_GUIDE.md`。
+
+### 验证与构建（1.0.11）
+
+- `python3 tools/verify_card_dialogs.py` **12/12 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_legal_pages.py` **35/35 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **59/59 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（仍是 Windows JDK 17 `javap` 输出 CRLF 导致 `MainActivity` 字节码正则不匹配的已知环境误报；用 LF 归一化后的 javap 输出独立复核 onCreate / loadInitialPage / $1 / $2 串行加载断言全部为 True，本次未改动这些流程）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.11` / `VERSION_CODE=43`；`dist/Limitless-1.0.11.apk`（316105 字节，sha256 `32f7022d292e1256756383711335c78224629835841799d2c53c56a6679eb141`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 43 / versionName 1.0.11、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；`dist/version` 为 `v1.0.11` / `Limitless-1.0.11.apk` / `弹窗改为 Limitless 卡片样式；侧栏新增“收藏此页面”入口`，已运行 `pwsh tools/publish_update.ps1 -Notes ...` 上传至 `https://limitless.net.cn/forDown/LAPP/`。
+- **版本控制**：已提交并推送 `main`，打 `v1.0.11` 标签并推送。当前 Windows 构建环境未挂载 `/sdcard/Download/DSH-Go/`，未复制到手机目录；真机安装与验证由用户自行完成。
 
 ## 1.0.10 的变化
 

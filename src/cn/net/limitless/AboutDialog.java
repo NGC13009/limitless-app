@@ -1,20 +1,16 @@
 package cn.net.limitless;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
-import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.text.style.StyleSpan;
 import android.view.View;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.BufferedReader;
@@ -70,18 +66,12 @@ final class AboutDialog {
                     }
                 });
 
-        AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setIcon(R.drawable.logo_infinity)
+        new LimitlessDialog.Builder(activity)
                 .setTitle(R.string.about_title)
                 .setMessage(content)
                 .setPositiveButton(R.string.about_close, (d, which) ->
                         Haptics.play(activity, Haptics.TAP))
                 .show();
-        TextView messageView = dialog.findViewById(android.R.id.message);
-        if (messageView != null) {
-            messageView.setMovementMethod(LinkMovementMethod.getInstance());
-            messageView.setHighlightColor(Color.TRANSPARENT);
-        }
     }
 
     private static void appendLink(SpannableStringBuilder builder, String label,
@@ -111,7 +101,7 @@ final class AboutDialog {
         } catch (Exception e) {
             text = "";
         }
-        new AlertDialog.Builder(activity)
+        new LimitlessDialog.Builder(activity)
                 .setTitle(R.string.license_gpl3_title)
                 .setMessage(text)
                 .setPositiveButton(R.string.about_close, (d, which) ->
@@ -133,7 +123,7 @@ final class AboutDialog {
     }
 
     private static void showComponents(Activity activity) {
-        new AlertDialog.Builder(activity)
+        new LimitlessDialog.Builder(activity)
                 .setTitle(R.string.about_components_title)
                 .setMessage(R.string.about_components_empty)
                 .setPositiveButton(R.string.about_close, (d, which) ->

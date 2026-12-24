@@ -311,10 +311,13 @@ def main():
           and string_value("about_close") == "关闭"
           and string_value("about_url_copied") == "已复制网址链接文本")
     about_java = read(ABOUT)
+    dialog_java = read(SRC / "LimitlessDialog.java")
     check("About dialog links are clickable without underlines",
           "setUnderlineText(false)" in about_java
-          and "LinkMovementMethod.getInstance()" in about_java
+          and "message instanceof Spanned" in dialog_java
+          and "LinkMovementMethod.getInstance()" in dialog_java
           and "ClickableSpan" in about_java
+          and "new LimitlessDialog.Builder(activity)" in about_java
           and "showGpl3(activity)" in about_java
           and "showComponents(activity)" in about_java
           and "copyWebsiteUrl(activity)" in about_java)

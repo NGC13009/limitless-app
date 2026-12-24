@@ -1,7 +1,6 @@
 package cn.net.limitless;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -12,7 +11,6 @@ import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
-import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.text.style.StyleSpan;
 import android.view.Gravity;
@@ -52,6 +50,7 @@ public class SettingsActivity extends Activity {
             R.id.drawer_visible_refresh,
             R.id.drawer_visible_share,
             R.id.drawer_visible_copy,
+            R.id.drawer_visible_favorite,
             R.id.drawer_visible_offline_cache,
             R.id.drawer_visible_browser,
             R.id.drawer_visible_exit,
@@ -497,7 +496,7 @@ public class SettingsActivity extends Activity {
     // ---------------------------------------------------------------------
 
     private void confirmReset() {
-        new AlertDialog.Builder(this)
+        new LimitlessDialog.Builder(this)
                 .setTitle(R.string.settings_reset_confirm_title)
                 .setMessage(R.string.settings_reset_confirm_message)
                 .setNegativeButton(R.string.settings_reset_confirm_cancel,
@@ -520,7 +519,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void confirmDisableAutoUpdate() {
-        new AlertDialog.Builder(this)
+        new LimitlessDialog.Builder(this)
                 .setTitle(R.string.settings_auto_update_off_title)
                 .setMessage(R.string.settings_auto_update_off_message)
                 .setNegativeButton(R.string.update_cancel,
@@ -573,17 +572,12 @@ public class SettingsActivity extends Activity {
         content.append("\n")
                 .append(getString(R.string.settings_app_filing_police));
 
-        AlertDialog filingDialog = new AlertDialog.Builder(this)
+        new LimitlessDialog.Builder(this)
                 .setTitle(R.string.settings_app_filing)
                 .setMessage(content)
                 .setPositiveButton(R.string.about_close,
                         (dialog, which) -> Haptics.play(this, Haptics.TAP))
                 .show();
-        TextView messageView = filingDialog.findViewById(android.R.id.message);
-        if (messageView != null) {
-            messageView.setMovementMethod(LinkMovementMethod.getInstance());
-            messageView.setHighlightColor(Color.TRANSPARENT);
-        }
     }
 
     private void openExternal(String url) {

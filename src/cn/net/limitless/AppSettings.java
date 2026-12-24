@@ -41,6 +41,7 @@ public final class AppSettings {
     public static final String DRAWER_ITEM_REFRESH = "refresh";
     public static final String DRAWER_ITEM_SHARE = "share";
     public static final String DRAWER_ITEM_COPY_LINK = "copy_link";
+    public static final String DRAWER_ITEM_FAVORITE = "favorite";
     public static final String DRAWER_ITEM_OFFLINE_CACHE = "offline_cache";
     public static final String DRAWER_ITEM_BROWSER = "browser";
     public static final String DRAWER_ITEM_EXIT = "exit";
@@ -50,6 +51,7 @@ public final class AppSettings {
             DRAWER_ITEM_REFRESH,
             DRAWER_ITEM_SHARE,
             DRAWER_ITEM_COPY_LINK,
+            DRAWER_ITEM_FAVORITE,
             DRAWER_ITEM_OFFLINE_CACHE,
             DRAWER_ITEM_BROWSER,
             DRAWER_ITEM_EXIT,

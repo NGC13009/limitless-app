@@ -3,7 +3,6 @@ package cn.net.limitless;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -164,7 +163,7 @@ public class MainActivity extends Activity
     private String failedUrl;
     private long lastBackPressedAt;
 
-    private AlertDialog offlineCaptureDialog;
+    private LimitlessDialog offlineCaptureDialog;
     private OfflineBridgeHost offlineBridgeHost;
     private OfflineSnapshotBridge offlineBridge;
     private Runnable offlineCaptureTimeout;
@@ -847,6 +846,13 @@ public class MainActivity extends Activity
                 copyCurrentUrl();
             }
         });
+        addDrawerItem(R.drawable.ic_menu_favorite_add, R.string.menu_favorite,
+                AppSettings.DRAWER_ITEM_FAVORITE, new Runnable() {
+            @Override
+            public void run() {
+                addCurrentPageToFavorites();
+            }
+        });
         addDrawerItem(R.drawable.ic_menu_offline, R.string.menu_offline_cache,
                 AppSettings.DRAWER_ITEM_OFFLINE_CACHE, new Runnable() {
             @Override
@@ -1310,7 +1316,7 @@ public class MainActivity extends Activity
         final EditText input = content.findViewById(R.id.favorite_rename_input);
         input.setText(existing.title);
         input.setSelection(input.getText().length());
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        final LimitlessDialog alert = new LimitlessDialog.Builder(this)
                 .setTitle(R.string.favorite_rename_title)
                 .setView(content)
                 .setPositiveButton(R.string.favorite_rename_confirm, null)
@@ -1322,29 +1328,23 @@ public class MainActivity extends Activity
                             }
                         })
                 .create();
-        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-            @Override
-            public void onShow(DialogInterface dialogInterface) {
-                final AlertDialog alert = (AlertDialog) dialogInterface;
-                alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
-                        new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                String text = input.getText().toString().trim();
-                                if (text.isEmpty()) {
-                                    Haptics.play(MainActivity.this, Haptics.ERROR);
-                                    input.setError(getString(R.string.favorite_title_empty));
-                                    return;
-                                }
-                                renameFavorite(url, text);
-                                alert.dismiss();
-                            }
-                        });
-                input.requestFocus();
-            }
-        });
-        dialog.show();
-        Window window = dialog.getWindow();
+        alert.show();
+        alert.getButton(LimitlessDialog.BUTTON_POSITIVE).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        String text = input.getText().toString().trim();
+                        if (text.isEmpty()) {
+                            Haptics.play(MainActivity.this, Haptics.ERROR);
+                            input.setError(getString(R.string.favorite_title_empty));
+                            return;
+                        }
+                        renameFavorite(url, text);
+                        alert.dismiss();
+                    }
+                });
+        input.requestFocus();
+        Window window = alert.getWindow();
         if (window != null) {
             window.setSoftInputMode(
                     WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
@@ -1383,7 +1383,7 @@ public class MainActivity extends Activity
         titleInput.setSelection(titleInput.getText().length());
         urlInput.setText(initialUrl);
         urlInput.setSelection(urlInput.getText().length());
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        final LimitlessDialog alert = new LimitlessDialog.Builder(this)
                 .setTitle(R.string.favorite_add_title)
                 .setView(content)
                 .setPositiveButton(R.string.favorite_add_confirm, null)
@@ -1395,53 +1395,47 @@ public class MainActivity extends Activity
                             }
                         })
                 .create();
-        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
-            @Override
-            public void onShow(DialogInterface dialogInterface) {
-                final AlertDialog alert = (AlertDialog) dialogInterface;
-                alert.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(
-                        new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                String title = titleInput.getText().toString().trim();
-                                String url = urlInput.getText().toString().trim();
-                                titleInput.setError(null);
-                                urlInput.setError(null);
-                                if (title.isEmpty()) {
-                                    Haptics.play(MainActivity.this, Haptics.ERROR);
-                                    titleInput.setError(
-                                            getString(R.string.favorite_title_empty));
-                                    return;
-                                }
-                                if (!DrawerFavorites.isSupportedUrl(url)) {
-                                    Haptics.play(MainActivity.this, Haptics.ERROR);
-                                    urlInput.setError(
-                                            getString(R.string.favorite_url_invalid));
-                                    return;
-                                }
-                                List<DrawerFavorites.Favorite> current =
-                                        DrawerFavorites.load(MainActivity.this);
-                                if (DrawerFavorites.indexOfUrl(current, url) >= 0) {
-                                    Haptics.play(MainActivity.this, Haptics.ERROR);
-                                    urlInput.setError(
-                                            getString(R.string.favorite_url_exists));
-                                    return;
-                                }
-                                current.add(new DrawerFavorites.Favorite(
-                                        DrawerFavorites.cleanTitle(title, url), url));
-                                DrawerFavorites.save(MainActivity.this, current);
-                                Haptics.play(MainActivity.this, Haptics.FAVORITE_ADD);
-                                rebuildDrawerMenu();
-                                Toast.makeText(MainActivity.this,
-                                        R.string.favorite_added, Toast.LENGTH_SHORT).show();
-                                alert.dismiss();
-                            }
-                        });
-                titleInput.requestFocus();
-            }
-        });
-        dialog.show();
-        Window window = dialog.getWindow();
+        alert.show();
+        alert.getButton(LimitlessDialog.BUTTON_POSITIVE).setOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        String title = titleInput.getText().toString().trim();
+                        String url = urlInput.getText().toString().trim();
+                        titleInput.setError(null);
+                        urlInput.setError(null);
+                        if (title.isEmpty()) {
+                            Haptics.play(MainActivity.this, Haptics.ERROR);
+                            titleInput.setError(
+                                    getString(R.string.favorite_title_empty));
+                            return;
+                        }
+                        if (!DrawerFavorites.isSupportedUrl(url)) {
+                            Haptics.play(MainActivity.this, Haptics.ERROR);
+                            urlInput.setError(
+                                    getString(R.string.favorite_url_invalid));
+                            return;
+                        }
+                        List<DrawerFavorites.Favorite> current =
+                                DrawerFavorites.load(MainActivity.this);
+                        if (DrawerFavorites.indexOfUrl(current, url) >= 0) {
+                            Haptics.play(MainActivity.this, Haptics.ERROR);
+                            urlInput.setError(
+                                    getString(R.string.favorite_url_exists));
+                            return;
+                        }
+                        current.add(new DrawerFavorites.Favorite(
+                                DrawerFavorites.cleanTitle(title, url), url));
+                        DrawerFavorites.save(MainActivity.this, current);
+                        Haptics.play(MainActivity.this, Haptics.FAVORITE_ADD);
+                        rebuildDrawerMenu();
+                        Toast.makeText(MainActivity.this,
+                                R.string.favorite_added, Toast.LENGTH_SHORT).show();
+                        alert.dismiss();
+                    }
+                });
+        titleInput.requestFocus();
+        Window window = alert.getWindow();
         if (window != null) {
             window.setSoftInputMode(
                     WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
@@ -1527,23 +1521,24 @@ public class MainActivity extends Activity
         final int token = ++offlineCaptureToken;
 
         View content = getLayoutInflater().inflate(R.layout.dialog_offline_cache, null);
-        final AlertDialog dialog = new AlertDialog.Builder(this)
+        final LimitlessDialog dialog = new LimitlessDialog.Builder(this)
                 .setTitle(R.string.offline_cache_title)
                 .setView(content)
+                .setNegativeButton(R.string.offline_cache_cancel,
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface d, int which) {
+                                Haptics.play(MainActivity.this, Haptics.TAP);
+                                if (offlineCaptureRunning && token == offlineCaptureToken) {
+                                    cancelOfflineCapture();
+                                }
+                            }
+                        })
                 .create();
         dialog.setCanceledOnTouchOutside(false);
         dialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
             @Override
             public void onCancel(DialogInterface dialogInterface) {
-                if (offlineCaptureRunning && token == offlineCaptureToken) {
-                    cancelOfflineCapture();
-                }
-            }
-        });
-        content.findViewById(R.id.offline_cache_cancel).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Haptics.play(MainActivity.this, Haptics.TAP);
                 if (offlineCaptureRunning && token == offlineCaptureToken) {
                     cancelOfflineCapture();
                 }
@@ -1599,7 +1594,7 @@ public class MainActivity extends Activity
             offlineCaptureTimeout = null;
         }
         if (offlineCaptureDialog != null) {
-            AlertDialog dialog = offlineCaptureDialog;
+            LimitlessDialog dialog = offlineCaptureDialog;
             offlineCaptureDialog = null;
             dialog.setOnCancelListener(null);
             if (dialog.isShowing()) {

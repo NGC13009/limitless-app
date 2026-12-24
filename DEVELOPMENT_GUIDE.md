@@ -76,8 +76,8 @@
 | `ink` / `accent` | `#1E1E1E` | 主文字、主强调、控件激活色 |
 | `ink_soft` | `#666666` | 次级文字、分区标题、未激活控件 |
 | `ink_light` | `#F7F7F7` | 浅色文字/浅底 |
-| `card_bg` | `#F9F9F9` | 设置卡片底 |
-| `dialog_bg` | `#FAFAFA` | 对话框底 |
+| `card_bg` | `#FFFFFF` | 卡片 / `bg_dialog` 弹窗底 |
+| `ink_muted` | `#999999` | 页脚提示 |
 | `preview_bg` | `#E5E5E5` | 预览/占位底 |
 | `button_ripple` | `#261E1E1E` | 浅色按钮水波纹 |
 | `fab_ripple` | `#331E1E1E` | 悬浮按钮水波纹 |
@@ -100,7 +100,7 @@
 | 分隔线 | 1 dp、`drawer_divider` |
 | 抽屉默认外观 | 不透明度 25%、磨砂 30 dp、宽度 70%（可调 0–100% / 0–30 dp / 60–90%），颜色默认 `#FFEFEFEF` |
 | 悬浮按钮 | 圆形、边缘吸附；显示模式：默认显示（上滑出现/下滑隐藏）、默认隐藏、持续显示 |
-| 对话框 | 浅底 `dialog_bg`、圆角；按钮文案与颜色资源统一，禁止硬编码中文 |
+| 对话框 | 统一 `LimitlessDialog` 卡片弹窗（`res/layout/dialog_card.xml` + `MaxHeightScrollView`）：`bg_dialog`（`#FFFFFF`、14dp 圆角、1dp `ink` 描边）、可滚动正文（最大 62% 屏高）、底部等宽纯文字按钮 `Limitless.DialogButton`；禁止使用原生 `AlertDialog` 外观 |
 | 富文本 | 需要粗体标签的文案用字符串资源里的 `<b>...</b>`（aapt2 编译成 styled string），不要在 Java 里拼 Spannable 富文本 |
 
 ### 2.3 文案与资源风格
@@ -242,7 +242,9 @@ DEVELOPMENT_GUIDE.md      本文档
 | `SettingsActivity.java` | 设置页：侧栏项显隐、滑动模式、悬浮球、收藏长按时长、开屏开关、触感开关与强度、自动更新、协议/备案/关于 |
 | `PrivacyActivity.java` | 原生 TextView + `LegalMarkdown` 渲染协议页，链接走 `LinkSpan` |
 | `LegalMarkdown.java` | Markdown 子集解析为 `SpannableStringBuilder`（标题/引用/列表/表格/粗体/行内代码/链接/内联 `<a>`） |
-| `AboutDialog.java` | 关于对话框、GPLv3/组件/官网链接（加粗无下划线可点击）、版本读取 |
+| `AboutDialog.java` | 关于卡片弹窗、GPLv3/组件/官网链接（加粗无下划线可点击）、版本读取 |
+| `LimitlessDialog.java` | 统一卡片弹窗（标题、可滚动正文/自定义内容、等宽文字按钮、`Spanned` 链接自动可点、窗口尺寸与 dim） |
+| `MaxHeightScrollView.java` | 弹窗长正文的最大高度滚动容器 |
 | `AppInfo.java` | 从 PackageManager 读版本名 |
 | `FloatingBallView.java` | 悬浮球：拖动、吸附边缘、安全 inset、显示模式、自定义长按计时 |
 | `DrawerFavorites.java` | 收藏模型与 JSON 持久化（`{title,url}`，离线时加 `"offline":true`） |
@@ -318,7 +320,7 @@ DEVELOPMENT_GUIDE.md      本文档
 ### 5.5 侧栏、收藏与悬浮球
 
 - `setupDrawer()` 只登记 `drawerCommands`（图标/标题/可隐藏 id/动作）；`rebuildDrawerMenu()` 按 `AppSettings.isDrawerItemVisible` 重建全部行、收藏分隔符（仅收藏非空，隐藏最后一个功能按钮自带分隔线）与收藏行；最后 `updateDrawerTone` 统一上色。不要在 `setupDrawer` 里直接 `drawerMenu.addView` 绕过描述表。
-- 可隐藏项只有 `HIDEABLE_DRAWER_ITEMS`（刷新/分享/复制链接/离线缓存/内置浏览器/退出）；首页与设置永远显示；偏好键 `drawer_item_hidden_<id>` 默认 false；只通过 `isDrawerItemVisible` / `setDrawerItemVisible` 读写。
+- 可隐藏项只有 `HIDEABLE_DRAWER_ITEMS`（刷新/分享/复制链接/收藏此页面/离线缓存/内置浏览器/退出）；首页与设置永远显示；偏好键 `drawer_item_hidden_<id>` 默认 false；只通过 `isDrawerItemVisible` / `setDrawerItemVisible` 读写。侧栏“收藏此页面”与长按悬浮按钮共用 `addCurrentPageToFavorites()` 预填确认框；对应设置开关 `drawer_visible_favorite`。
 - **红线：透明抽屉容器不要加 `elevation` / `outlineProvider` / 自定义 outline 投阴影**。模糊底图 `drawer_backdrop` 与容器是兄弟层，elevation 阴影会透过半透明内容形成四周内缩暗框（低不透明度最明显，100% 被蒙层盖住，极易误判为模糊半径或网页卡片问题）。想要投影只能放在有独立不透明背景的层上。
 - 抽屉背景是打开前截取的当前页面固定模糊快照（`PixelCopy`），打开期间不随网页滚动刷新；颜色/不透明度/模糊 dp/宽度变化后必须验证 0% / 50% / 82% / 100% 不透明度 × 60% / 82% / 90% 宽度。
 - 收藏当前页的触发是**长按 APP 悬浮圆形按钮**（`FloatingBallView.setOnLongPressListener` 或自定义回调），不是长按侧栏功能行；长按计时用 `AppSettings.getFavoriteLongPressMs(context)` + `postDelayed`，移动超过 touch slop 取消；UP/CANCEL/onDetachedFromWindow 移除回调；长按松手不触发点击；确认对话框保存成功才播 `FAVORITE_ADD` 并重建菜单。
@@ -424,7 +426,8 @@ DEVELOPMENT_GUIDE.md      本文档
 
 | 命令 | 校验内容 |
 | --- | --- |
-| `python3 tools/verify_app_info.py` | 备案信息、关于链接加粗、版本单一来源、APK 签名 |
+| `python3 tools/verify_card_dialogs.py` | 卡片弹窗背景/布局/`LimitlessDialog` 统一迁移、无原生 `AlertDialog`、侧栏收藏入口与内容布局边距 |
+| `python3 tools/verify_app_info.py` | 备案信息、关于链接加粗、弹窗富文本链接、版本单一来源、APK 签名 |
 | `python3 tools/verify_legal_pages.py` | docs 与 `res/raw` 一致、无 assets 遗留、原生渲染与链接、`LegalMarkdownTest` |
 | `python3 tools/verify_gesture_drawer.py` | 手势模式、抽屉菜单与设置文案、关于对话框、GPLv3 一致性、版本来源 |
 | `python3 tools/verify_haptics.py` | 触感常量/原语/优先级/API 隔离/设置/调用点、`from_user_ticks` 等 |
