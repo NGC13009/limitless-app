@@ -142,6 +142,7 @@ Android 8.0（API 26）及以上。
 ## 开发说明
 
 - 修改前先阅读 [AGENTS.md](AGENTS.md)，其中记录了几条红线（例如透明抽屉容器不能加 elevation、开屏串行加载流程、触感优先级顺序等）。
+- 当前项目在电脑上开发、构建、校验与发布：电脑上没有手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，构建产物保存在 `dist/`，通过发布脚本上传更新服务器；不需要把 APK 复制到手机目录。早期文档/历史记录中基于手机 DSH Go 的说明已过期，仅作历史参考。
 - [DEVNOTES.md](DEVNOTES.md) 保存了旧版 README 的完整内容：各版本变更、验证记录、开屏动画调参与踩坑记录、证书细节等，排查历史问题时查阅。
 - 协议正文的 Markdown 源文件位于 `docs/`（`user-agreement.md`、`privacy-policy.md`）；修改后运行 `python3 tools/build_legal_pages.py` 同步到 `res/raw/legal_user_agreement.txt`、`res/raw/legal_privacy.txt`，再运行 `python3 tools/verify_legal_pages.py` 校验（含 `LegalMarkdownTest` 宿主机解析测试）。
 - 版本号只改 `version.properties`，不要在 `AndroidManifest.xml` 或 Java/字符串资源里另写一份。

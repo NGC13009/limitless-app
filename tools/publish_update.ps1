@@ -325,7 +325,7 @@ function Invoke-PublishUpdate {
     Write-Host "  服务器：${Server}:${remoteDir}/${apkName}"
     Write-Host "  版本文件：${Server}:${remoteDir}/version"
     Write-Host "  APK SHA-256：$apkHash"
-    Write-Host "提示：客户端下次启动即可检测到更新；记得提交 git、推送 tag，并把 APK 复制到 /sdcard/Download/DSH-Go/。"
+    Write-Host "提示：客户端下次启动即可检测到更新；记得提交 git、推送 main 与 tag。"
 }
 
 try {

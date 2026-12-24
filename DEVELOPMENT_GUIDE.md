@@ -439,7 +439,7 @@ DEVELOPMENT_GUIDE.md      本文档
 | `python3 tools/verify_infinity_order.py` | 无穷顺序图、墨迹面积节奏、连续性（当前 57/57） |
 | `python3 tools/verify_splash_pacing.py --label new --out-dir scratch/verify6` | 开屏串行加载、时间轴、逐帧节奏、preview 一致性（当前 84/84） |
 
-另外：`python3 tools/render_preview.py` 生成 `preview/` 开屏分镜与 GIF；`python3 tools/make_infinity_order.py` 生成顺序图；`python3 tools/make_app_icon.py` 生成图标。需要真机安装/操作验证的（纪录、输入法、触感手感、WebView 渲染等）由项目负责人自己在真机完成，AI 不操控用户手机。
+另外：`python3 tools/render_preview.py` 生成 `preview/` 开屏分镜与 GIF；`python3 tools/make_infinity_order.py` 生成顺序图；`python3 tools/make_app_icon.py` 生成图标。当前项目在电脑上开发、构建与自动化校验（电脑上没有手机环境或测试目录）；需要真机确认的手感、输入法等由项目负责人按需在真机完成，不要求也不应把产物复制到手机目录。`DEVNOTES.md` 历史记录里早期基于手机 DSH Go 的 `/sdcard/Download/DSH-Go/` 相关描述已过期。
 
 ### 7.2 测试编写约定
 
@@ -480,7 +480,7 @@ DEVELOPMENT_GUIDE.md      本文档
    ```
 
 5. 运行 `pwsh tools/publish_update.ps1` 将 APK 与 `version` 发布到更新服务器对应目录（当前为 `root@limitless.net.cn:/www/wwwroot/limitless.net.cn/forDown/LAPP/`，可用 `-Server` / `-RemoteDir` 覆盖）；脚本要求本机可用 SSH 密钥登录，上传前校验本地版本/APK/`dist/version` 与服务器版本（服务器版本必须小于本地版本，防止忘记递增版本号），上传后在服务器校验 SHA-256 并原子替换 `version`。也可用 `-Notes "更新说明"` 自动写入 `dist/version`、用 `-DryRun` 只校验不上传。**这一步仅网站管理员执行，AI 未获明确同意不得执行发布/推送/上传**。
-6. 同时把 APK 复制到 `/sdcard/Download/DSH-Go/`（当前项目约定）；无需打包源码 ZIP。
+6. 无需复制到手机目录或打包源码 ZIP；当前项目在电脑上开发，电脑上没有手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，APK 保留在 `dist/` 并随更新服务器发布。
 7. git 提交、推送、打 tag 并推送。
 
 ---
@@ -525,4 +525,4 @@ DEVELOPMENT_GUIDE.md      本文档
 - [ ] 自动更新：版本文件三行格式、数字段比较、忽略/关闭语义、`content://` Provider、未知来源权限续装
 - [ ] 关于/备案/GPLv3：替换实际信息；若复用代码则整项目 GPLv3 兼容开源
 - [ ] `tools/verify_*.py` 与宿主测试覆盖各模块；`verify_image_metadata.py` 全 PASS
-- [ ] README、DEVNOTES、发布流程与更新目录就绪；真机验证由负责人完成
+- [ ] README、DEVNOTES、发布流程与更新目录就绪；电脑侧自动校验完成（真机验证按需由负责人完成，无需手机测试目录）
