@@ -46,7 +46,7 @@ Limitless APP 是 [limitless.net.cn](https://limitless.net.cn/) 的轻量 Androi
 
 ### 环境要求
 
-Android 8.0（API 26）及以上。
+Android 7.0（API 24）及以上。
 
 ### 安装
 

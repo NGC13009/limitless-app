@@ -3,13 +3,29 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.14`（versionCode 46）；版本号唯一来源是根目录 `version.properties`
-- minSdk 26（Android 8.0），targetSdk 34
+- 版本：`1.1.0`（versionCode 47）；版本号唯一来源是根目录 `version.properties`
+- minSdk 24（Android 7.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
 
 > 开发环境说明：当前开发环境是 Windows 桌面（非 Android 系统），可完成电脑侧开发、APK 构建、宿主校验与发布；本机没有 Android 运行时、手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法直接执行，需由用户在真机按需验证。产物保存在 `dist/` 并通过发布脚本上传更新服务器。下方历史版本记录中出现的手机真机安装、`/sdcard/Download/DSH-Go/`、早期在 Android 手机上使用 DSH Go 开发的流程已过期，仅作历史记录。
+
+## 1.1.0 的变化
+
+### Android 7.0（API 24）兼容与 x86 32 位支持
+
+- 合并 `android7` 分支到 `main`（包含说明文档技能文件的版权/格式提交 `d0a13c5`）：`AndroidManifest.xml` 的 `minSdkVersion` 26 → 24；`build.sh` 的 aapt2 `--min-sdk-version`、D8 `--min-api`、apksigner `--min-sdk-version` 同步改为 24，并启用 v1 签名（APK 同时含 v1/v2/v3 签名，继续使用 LAPPCERT 证书）。APK 为纯 Java/DEX，无 `lib/` 原生库，不区分 ABI，支持 x86 32 位设备。
+- **Haptics**：新增 `Haptics$Api26Vibration`，隔离 `VibrationEffect`、`Vibrator.hasAmplitudeControl()` 与波形播放；外层 `Haptics` 不再引用 `VibrationEffect` / `VibrationAttributes` / `VibratorManager`，预定义效果 ID 改为纯 int 常量（`PREDEFINED_CLICK=0` / `DOUBLE_CLICK=1` / `TICK=2` / `HEAVY_CLICK=5`）；`PredefinedApi29`、`PrimitivesApi30` 在各自嵌套类内创建并播放；API 24/25 回退旧版 `Vibrator.vibrate(long[], -1)` 时序模式（无振幅控制/Composition/预定义效果）。API 26+ 的触感映射、调用顺序、强度缩放与波形语义保持不变。
+- **MainActivity**：API 30/29/28 的 insets 逻辑拆入 `InsetsApi30` / `InsetsApi29` / `InsetsApi28`，API 24–27 使用 `getStableInset*()` 四边稳定 insets；`BarTintApi30` 隔离 `WindowInsetsController`；新增 `LimitlessClientApi26` 隔离 API 26 才存在的 `RenderProcessGoneDetail`，`configureWebView` 按 `Build.VERSION.SDK_INT >= 26` 选择；API 26+ 使用与旧版相同的回调逻辑，动画、视觉效果、交互模式与布局资源均未改动。
+- **文档与测试同步**：`README.md` 最低系统改为 Android 7.0（API 24）；`DEVELOPMENT_GUIDE.md` 平台基线、构建流水线与启动检查清单改为 minSdk 24；`AGENTS.md` 更新全面屏 API 范围、API 类型隔离及 Haptics API 隔离说明；`tools/verify_haptics.py`、`tools/verify_drawer_favorites.py` 适配 `Api26Vibration`、`playWaveform` 与纯 int 预定义常量并增加外层类引用检查。
+- **Android 7 已知限制**：API 24/25 无振幅强度档位/Composition/预定义触感，走旧版时序模式；无 `onRenderProcessGone` 渲染进程回调；不支持 `SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR`（浅色导航栏图标对比度受限）；离线快照脚本 `res/raw/offline_snapshot.js` 使用 `async/await`，需要较新 WebView（Chrome 55+），Android 7.0 出厂 WebView 51 若未更新则离线缓存不可用，普通浏览不受影响。
+
+### 验证与构建（1.1.0）
+
+- 验证：`verify_card_dialogs.py` **13/13 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_legal_pages.py` **35/35 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **59/59 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS, 0 FAIL**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（仍是 Windows JDK 17 `javap` 输出 CRLF 导致 `MainActivity` 字节码正则不匹配的已知环境误报；源码检查与其余项全部 PASS，本次未改动开屏流程）。宿主字节码审计确认外层 `Haptics` 不含 `VibrationEffect`/`VibrationAttributes`/`VibratorManager`，外层 `MainActivity` 不含 `Insets`/`DisplayCutout`/`WindowInsetsController`/`RenderProcessGoneDetail`，API 24/25 使用旧版 `Vibrator.vibrate(long[], int)`；`aapt2 dump badging` 确认 `sdkVersion 24`、`targetSdkVersion 34`、版本 47 / 1.1.0、无 `native-code`。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.1.0` / `VERSION_CODE=47`；`dist/Limitless-1.1.0.apk`（324403 字节，sha256 `a0a2780fc3f65cb4c06dd1998c9bab8172560ed3ed912bdb02fe642437674409`），v1 + v2 + v3 签名证书 SHA-256 `892d6ac9…`；`zipalign -c 4` 通过；`dist/version` 为 `v1.1.0` / `Limitless-1.1.0.apk` / `支持 Android 7.0（API 24）及 x86 32 位设备`，已运行 `pwsh tools/publish_update.ps1 -Notes "支持 Android 7.0（API 24）及 x86 32 位设备"` 上传至 `https://limitless.net.cn/forDown/LAPP/`。
+- **版本控制**：已将 `android7` 分支快进合并到 `main`，提交发布改动并推送 `main`，打 `v1.1.0` 标签并推送。当前开发/构建/发布均在 Windows 桌面（非 Android 系统）完成，无 Android 运行时；真机安装与 Android 7 手感/兼容性验证按需由用户自行完成。
 
 ## 1.0.14 的变化
 

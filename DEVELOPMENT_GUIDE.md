@@ -31,7 +31,7 @@
 
 | 项 | 基准值 |
 | --- | --- |
-| 最低系统 | Android 8.0（API 26） |
+| 最低系统 | Android 7.0（API 24） |
 | targetSdk | 34 |
 | 编译语言 | Java 8（`javac --release 8`，无 Kotlin） |
 | 编译 classpath | API 35 `android.jar`（`sdk/android-35/`） |
@@ -180,12 +180,12 @@ sudo apt install openjdk-17-jdk-headless aapt zip zipalign apksigner libandroid-
 ```text
 read version.properties
   -> aapt2 compile --dir res
-  -> aapt2 link --manifest AndroidManifest.xml --min-sdk 26 --target-sdk 34 --version-*
+  -> aapt2 link --manifest AndroidManifest.xml --min-sdk 24 --target-sdk 34 --version-*
   -> javac --release 8 (gen + src)
-  -> d8 --release --min-api 26
+  -> d8 --release --min-api 24
   -> zip classes.dex into APK
   -> zipalign 4
-  -> apksigner sign (v1 off, v2 on, v3 on, v4 off)
+  -> apksigner sign (v1 on, v2 on, v3 on, v4 off)
 ```
 
 - 产物：`dist/Limitless-<VERSION_NAME>.apk`；无签名材料时输出 `-unsigned.apk`。
@@ -274,7 +274,7 @@ DEVELOPMENT_GUIDE.md      本文档
 - UI、WebView、动画、触感派发只在主线程；`WebHaptics` 的 `@JavascriptInterface` 线程调用 `Haptics.play` 后由其 post 回主线程。
 - 离线捕获：JS 在页面内完成克隆与资源内联，原生桥用固定 4 线程池下载资源，`OfflineSnapshotBridge` 结束后立即清空内存缓存并 `shutdownNow` 线程池。
 - 更新下载：`ExecutorService` 后台写 `.part` + Content-Length 校验 + rename；UI 回调回主线程。
-- 截图模糊：`PixelCopy` 在 API 26+ 走异步回调，失败/取消释放 bitmap。
+- 截图模糊：`PixelCopy` 在 API 24+ 走异步回调，失败/取消释放 bitmap。
 
 ---
 
@@ -311,8 +311,8 @@ DEVELOPMENT_GUIDE.md      本文档
 
 ### 5.4 全面屏与键盘
 
-- 全程 edge-to-edge：API 30+ `setDecorFitsSystemWindows(false)`，API 26–29 `LAYOUT_STABLE | LAYOUT_FULLSCREEN | LAYOUT_HIDE_NAVIGATION`；状态栏/导航栏透明，API 29+ 关闭对比度强制，API 28+ 去分割线并允许挖孔区短边绘制。
-- 根视图 insets 监听取 `systemBars() | displayCutout()` 四边；API 26–29 用 `getStableInset*()` 与 `DisplayCutout.getSafeInset*()` 取 max。四边同时作用到进度条边距、错误页 padding、抽屉内容 padding、`FloatingBallView.setSafeInsets(l,t,r,b)`。
+- 全程 edge-to-edge：API 30+ `setDecorFitsSystemWindows(false)`，API 24–29 `LAYOUT_STABLE | LAYOUT_FULLSCREEN | LAYOUT_HIDE_NAVIGATION`；状态栏/导航栏透明，API 29+ 关闭对比度强制，API 28+ 去分割线并允许挖孔区短边绘制。
+- 根视图 insets 监听取 `systemBars() | displayCutout()` 四边；API 24–27 用 `getStableInset*()` 四边；API 28–29 再与 `DisplayCutout.getSafeInset*()` 取 max。四边同时作用到进度条边距、错误页 padding、抽屉内容 padding、`FloatingBallView.setSafeInsets(l,t,r,b)`。
 - 返回给子视图的 insets 用 `WindowInsets.Builder` 把 `systemBars() | displayCutout()` 置为 `Insets.NONE`，保留 IME insets 原样交给 WebView；不要返回 `WindowInsets.CONSUMED`。
 - **红线：键盘弹出时不要根据 IME insets 修改 WebView 原生尺寸**（不加 padding/margin/改高度）；否则 Chromium 输入连接失效、键盘立刻收起。WebView 声明 `focusable=true`、`focusableInTouchMode=true`，Manifest 保留 `adjustResize`。
 - 网页背景铺满靠页面内 body padding/border 注入（`PageInsetScript`）：上下用随文档滚动的白色 CSS border = inset + 12 dp，左右加 padding = inset；顶部另有 `position:absolute` 白色遮罩 `#__limitless_app_top_edge` 盖住向上溢出的页头（不要改 `fixed`，不要加 `pointer-events:none`）；所有样式用 `<style id="__limitless_app_edge_insets">` + body 内联 `!important` 双写防 CSP，重算从 `window.__limitlessAppEdgeInsets` 存的原值起算，不累加。
@@ -514,7 +514,7 @@ DEVELOPMENT_GUIDE.md      本文档
 
 - [ ] 新包名、新应用名、新图标/开屏资产、新 SharedPreferences 名
 - [ ] 新签名证书生成并妥善保管（`signing/` 不入库）；`UpdateApkProvider` authority 唯一
-- [ ] `AndroidManifest.xml`：minSdk 26 / targetSdk 34、仅必要权限、`allowBackup=false`、`usesCleartextTraffic=false`、`adjustResize`、`configChanges`
+- [ ] `AndroidManifest.xml`：minSdk 24 / targetSdk 34、仅必要权限、`allowBackup=false`、`usesCleartextTraffic=false`、`adjustResize`、`configChanges`
 - [ ] `version.properties` 唯一版本源；Manifest 不写版本；`AppInfo` 从 PackageManager 读版本
 - [ ] `colors.xml` / `styles.xml` 落地 §2 设计令牌；所有文案进 `strings.xml`
 - [ ] 隐私 gate：同意前零网络；协议 Markdown 放 `docs/` 并同步 `res/raw/`；原生 TextView 渲染；本站域名替换
