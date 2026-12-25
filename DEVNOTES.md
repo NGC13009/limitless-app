@@ -3,13 +3,26 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.0.13`（versionCode 45）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.0.14`（versionCode 46）；版本号唯一来源是根目录 `version.properties`
 - minSdk 26（Android 8.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
 
-> 开发环境说明：项目现已转为电脑开发、构建、校验与发布，电脑上没有手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，产物保存在 `dist/` 并通过发布脚本上传更新服务器。下方历史版本记录中出现的真机安装、`/sdcard/Download/DSH-Go/`、DSH Go 手机侧说明属于早期在手机上使用 DSH Go 开发时的流程，现已过期，仅作历史记录。
+> 开发环境说明：当前开发环境是 Windows 桌面（非 Android 系统），可完成电脑侧开发、APK 构建、宿主校验与发布；本机没有 Android 运行时、手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法直接执行，需由用户在真机按需验证。产物保存在 `dist/` 并通过发布脚本上传更新服务器。下方历史版本记录中出现的手机真机安装、`/sdcard/Download/DSH-Go/`、早期在 Android 手机上使用 DSH Go 开发的流程已过期，仅作历史记录。
+
+## 1.0.14 的变化
+
+### 备案信息与开发环境说明
+
+- 设置页“应用备案信息”弹窗中的公安备案文案由“公安备案信息：正在备案中”改为“公安备案状态：已备案”；公安备案没有对外编号可填写，只展示状态。同步更新 `res/values/strings.xml`、`tools/verify_app_info.py`、`README.md`、`AGENTS.md`、`DEVELOPMENT_GUIDE.md`。
+- 明确当前开发环境是 Windows 桌面（非 Android 系统），早期基于 Android 手机 DSH Go 的开发/测试流程已过期；桌面可完成源码编辑、APK 构建、宿主静态/编译校验与发布，依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法直接执行，需由用户在真机按需验证。同步更新 `README.md`、`AGENTS.md`、`DEVELOPMENT_GUIDE.md` 与本文件顶部说明。
+
+### 验证与构建（1.0.14）
+
+- 验证：`verify_card_dialogs.py` **13/13 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_legal_pages.py` **35/35 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **59/59 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS, 0 FAIL**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（仍是 Windows JDK 17 `javap` 输出 CRLF 导致 `MainActivity` 字节码正则不匹配的已知环境误报；源码检查与其余项全部 PASS，本次未改动 `MainActivity`/`SplashView`）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.0.14` / `VERSION_CODE=46`；`dist/Limitless-1.0.14.apk`（316026 字节，sha256 `9076d3c1d4300b07c508cfca0f941a51da4560d48edcefa22deacdedb7c3f91d`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 46 / versionName 1.0.14、minSdk 26、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；`dist/version` 为 `v1.0.14` / `Limitless-1.0.14.apk` / `修正公安备案状态并更新开发环境说明`，已运行 `pwsh tools/publish_update.ps1 -Notes "修正公安备案状态并更新开发环境说明"` 上传至 `https://limitless.net.cn/forDown/LAPP/`。
+- **版本控制**：已提交并推送 `main`，打 `v1.0.14` 标签并推送。当前开发/构建/发布均在 Windows 桌面（非 Android 系统）完成（无 Android 运行时或测试目录），APK 留在 `dist/` 并已发布更新服务器；真机安装与手感验证按需由用户自行完成。
 
 ## 1.0.13 的变化
 

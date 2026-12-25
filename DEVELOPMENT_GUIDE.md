@@ -153,7 +153,7 @@
 
 | 工具 | 要求 | 用途 |
 | --- | --- | --- |
-| OS / Shell | Linux、WSL 或 Git Bash（`build.sh` 需要 `bash`、`zip`、`find`） | 构建与签名 |
+| OS / Shell | Windows 桌面（非 Android 系统）下的 Git Bash，或 Linux、WSL（`build.sh` 需要 `bash`、`zip`、`find`） | 构建与签名 |
 | JDK | 17+（`javac` / `java` / `jar`） | 编译 Java 8 字节码、运行 D8 |
 | `aapt2` | 2.19（Debian/Ubuntu 包 `aapt`） | 编译与链接资源 |
 | `zip` | Info-ZIP | 把 `classes.dex` 打进 APK |
@@ -162,6 +162,8 @@
 | D8 | 8.6.2（`sdk/build-tools/lib/d8.jar`） | dex 编译 |
 | Python 3 | 3.10+，`numpy`、`Pillow` | 回归校验脚本与预览/图标生成 |
 | Node.js | 任意 LTS | 跑 `tools/edge_inset_harness.js` 与 `node --check` |
+
+> 当前开发环境说明：项目现为 Windows 桌面环境开发（非 Android 系统，无 Android 运行时或真机环境）；早期曾在 Android 手机上开发/验证，相关说明仅作历史参考。桌面可完成源码编辑、APK 构建、宿主静态/编译校验与发布；依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法在本机直接执行，需由负责人按需在真机验证。
 
 Android SDK 的 `platforms;android-35`、`build-tools` 可用 SDK Manager / `sdkmanager` 获取，只需把 `android.jar` 和 `d8.jar` 复制到 `sdk/android-35/`、`sdk/build-tools/lib/`。`sdk/` 下除 `sdk/README.md` 外全部被 `.gitignore` 忽略；换工具必须按 `sdk/README.md` 同步版本、字节数与 SHA-256。
 
@@ -439,7 +441,7 @@ DEVELOPMENT_GUIDE.md      本文档
 | `python3 tools/verify_infinity_order.py` | 无穷顺序图、墨迹面积节奏、连续性（当前 57/57） |
 | `python3 tools/verify_splash_pacing.py --label new --out-dir scratch/verify6` | 开屏串行加载、时间轴、逐帧节奏、preview 一致性（当前 84/84） |
 
-另外：`python3 tools/render_preview.py` 生成 `preview/` 开屏分镜与 GIF；`python3 tools/make_infinity_order.py` 生成顺序图；`python3 tools/make_app_icon.py` 生成图标。当前项目在电脑上开发、构建与自动化校验（电脑上没有手机环境或测试目录）；需要真机确认的手感、输入法等由项目负责人按需在真机完成，不要求也不应把产物复制到手机目录。`DEVNOTES.md` 历史记录里早期基于手机 DSH Go 的 `/sdcard/Download/DSH-Go/` 相关描述已过期。
+另外：`python3 tools/render_preview.py` 生成 `preview/` 开屏分镜与 GIF；`python3 tools/make_infinity_order.py` 生成顺序图；`python3 tools/make_app_icon.py` 生成图标。当前项目在 Windows 桌面（非 Android 系统）开发、构建与自动化校验：本机没有 Android 运行时、手机环境或测试目录，以上脚本能覆盖桌面侧静态/编译/Node 模拟校验，但依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法直接进行，需要由项目负责人按需在真机完成；不需要也不应把产物复制到手机目录。Windows JDK 的 `javap` 输出 CRLF 时 `verify_splash_pacing.py` 可能对 `MainActivity` 字节码项误报 1 项 FAIL，属已知环境假阴性。`DEVNOTES.md` 历史记录里早期基于 Android 手机 DSH Go 的 `/sdcard/Download/DSH-Go/` 相关描述已过期。
 
 ### 7.2 测试编写约定
 
@@ -461,7 +463,7 @@ DEVELOPMENT_GUIDE.md      本文档
 
 ### 8.2 中国大陆合规
 
-- 应用内需展示 ICP 备案号（可点击跳转 `https://beian.miit.gov.cn/`）与公安备案信息；新 App 替换成自己的备案主体信息。
+- 应用内需展示 ICP 备案号（可点击跳转 `https://beian.miit.gov.cn/`）与公安备案状态（当前为已备案，无对外编号）；新 App 替换成自己的备案主体信息。
 - 内置可离线阅读的《用户协议》《隐私协议》，首次启动同意前不联网、不采集；隐私承诺需与实现一致（无第三方统计/广告 SDK）。
 - 权限最小化并在 README 与隐私协议中逐项说明用途（网络、震动、安装未知应用）。
 - 发布内容与站点内容需遵守相关法律法规（备案、内容安全等由运营主体负责）。
@@ -480,7 +482,7 @@ DEVELOPMENT_GUIDE.md      本文档
    ```
 
 5. 运行 `pwsh tools/publish_update.ps1` 将 APK 与 `version` 发布到更新服务器对应目录（当前为 `root@limitless.net.cn:/www/wwwroot/limitless.net.cn/forDown/LAPP/`，可用 `-Server` / `-RemoteDir` 覆盖）；脚本要求本机可用 SSH 密钥登录，上传前校验本地版本/APK/`dist/version` 与服务器版本（服务器版本必须小于本地版本，防止忘记递增版本号），上传后在服务器校验 SHA-256 并原子替换 `version`。也可用 `-Notes "更新说明"` 自动写入 `dist/version`、用 `-DryRun` 只校验不上传。**这一步仅网站管理员执行，AI 未获明确同意不得执行发布/推送/上传**。
-6. 无需复制到手机目录或打包源码 ZIP；当前项目在电脑上开发，电脑上没有手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，APK 保留在 `dist/` 并随更新服务器发布。
+6. 无需复制到手机目录或打包源码 ZIP；当前项目在 Windows 桌面（非 Android 系统）开发与发布，本机没有 Android 运行时、手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，依赖 Android 运行时的测试无法直接进行，APK 保留在 `dist/` 并随更新服务器发布；真机验证由负责人按需完成。
 7. git 提交、推送、打 tag 并推送。
 
 ---
@@ -525,4 +527,4 @@ DEVELOPMENT_GUIDE.md      本文档
 - [ ] 自动更新：版本文件三行格式、数字段比较、忽略/关闭语义、`content://` Provider、未知来源权限续装
 - [ ] 关于/备案/GPLv3：替换实际信息；若复用代码则整项目 GPLv3 兼容开源
 - [ ] `tools/verify_*.py` 与宿主测试覆盖各模块；`verify_image_metadata.py` 全 PASS
-- [ ] README、DEVNOTES、发布流程与更新目录就绪；电脑侧自动校验完成（真机验证按需由负责人完成，无需手机测试目录）
+- [ ] README、DEVNOTES、发布流程与更新目录就绪；桌面侧自动校验完成，依赖 Android 运行时的测试与真机验证按需交由负责人完成（无需手机测试目录）

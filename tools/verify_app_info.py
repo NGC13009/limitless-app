@@ -4,7 +4,7 @@
 覆盖：
   * version.properties 定义有效的 VERSION_CODE / VERSION_NAME，以及按当前版本名构建的发布 APK；
   * APK 使用最新的 LAPPCERT 证书签名；
-  * “设置 -> 其他”中新增的“应用备案信息”行位于“隐私协议”下方、“关于”上方，点击后打开标题为“应用备案信息”的对话框，内容包含“ICP备案信息：陕ICP备2026018470号-2A”与“公安备案信息：正在备案中”，其中备案号为加粗可点击链接，点击后用 ACTION_VIEW 打开 https://beian.miit.gov.cn/；
+  * “设置 -> 其他”中新增的“应用备案信息”行位于“隐私协议”下方、“关于”上方，点击后打开标题为“应用备案信息”的对话框，内容包含“ICP备案信息：陕ICP备2026018470号-2A”与“公安备案状态：已备案”，其中备案号为加粗可点击链接，点击后用 ACTION_VIEW 打开 https://beian.miit.gov.cn/；
   * 关于对话框中的链接（GPLv3、组件列表、网站 URL）加粗，让用户能看出它们可以点击。
 
 构建完成后在项目根目录运行：
@@ -75,7 +75,7 @@ def main():
           and string_value("settings_app_filing_icp_url")
           == "https://beian.miit.gov.cn/"
           and string_value("settings_app_filing_police")
-          == "公安备案信息：正在备案中")
+          == "公安备案状态：已备案")
     other = settings_layout.find('android:text="@string/settings_section_other"')
     row = settings_layout.find('android:id="@+id/settings_app_filing_row"')
     user_agreement = settings_layout.find(

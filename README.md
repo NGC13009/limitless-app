@@ -125,7 +125,7 @@ Android 8.0（API 26）及以上。
 ### 设置、关于与更新
 
 - 设置页分为侧边菜单、滑动操作、APP悬浮操作按钮、开屏、触感反馈、其他、应用更新等区块。
-- “应用备案信息”位于“隐私协议”下方、“关于”上方，显示 ICP 备案号（加粗可点击，跳转工信部备案系统）与公安备案状态。
+- “应用备案信息”位于“隐私协议”下方、“关于”上方，显示 ICP 备案号（加粗可点击，跳转工信部备案系统）与公安备案状态（已备案）。
 - “用户协议”与“隐私协议”入口位于“其他”栏，点击后在应用内原生查看打包的 Markdown 协议正文（标题、引用、列表、表格与行内样式由原生 TextView 渲染，遵循 limitless 卡片风格），不依赖网络与 WebView；协议内指向本站（`limitless.net.cn` 及其子域）的链接（如“在线版本”、网站首页、下载目录）点击后在应用内主 WebView 打开，站外链接与 `mailto:` 仍交给系统浏览器或邮件应用。
 - 关于对话框显示从已安装 APK 读取的版本号、简介、GPLv3 与组件列表链接；官网链接点击后复制。
 - 关于、更新、确认、收藏、离线缓存等弹窗统一采用 Limitless 卡片样式：白色底、14dp 圆角、1dp 近黑描边，正文可滚动，底部为深色实心圆角按钮（`#1E1E1E` 底、`#EFEFEF` 字，1–2 个横向等宽、3 个纵向整行；不使用原生 `AlertDialog` 外观）；富文本链接仍加粗、无下划线且可点击。
@@ -142,7 +142,8 @@ Android 8.0（API 26）及以上。
 ## 开发说明
 
 - 修改前先阅读 [AGENTS.md](AGENTS.md)，其中记录了几条红线（例如透明抽屉容器不能加 elevation、开屏串行加载流程、触感优先级顺序等）。
-- 当前项目在电脑上开发、构建、校验与发布：电脑上没有手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，构建产物保存在 `dist/`，通过发布脚本上传更新服务器；不需要把 APK 复制到手机目录。早期文档/历史记录中基于手机 DSH Go 的说明已过期，仅作历史参考。
+- 当前开发环境是 Windows 桌面（非 Android 系统），可在 Git Bash 中配合 Android build-tools（`aapt2`、`zipalign`、`apksigner`）与 `sdk/` 中的 jar 构建；本机没有 Android 运行时或真机环境，涉及安装 APK、WebView、输入法、触感、系统权限等依赖 Android 系统的测试无法直接执行，需要由项目负责人在真机验证。
+- 当前项目在 Windows 桌面（非 Android 系统）开发、构建、校验与发布；早期曾直接在 Android 手机上开发，电脑上没有 Android 运行时、手机环境或 `/sdcard/Download/DSH-Go/` 测试目录。可完成桌面侧构建、静态/宿主校验与发布，构建产物保存在 `dist/` 并通过发布脚本上传更新服务器；依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法在本机直接执行，需由用户按需在真机验证。早期文档/历史记录中基于 Android 手机 DSH Go 的说明已过期，仅作历史参考。
 - [DEVNOTES.md](DEVNOTES.md) 保存了旧版 README 的完整内容：各版本变更、验证记录、开屏动画调参与踩坑记录、证书细节等，排查历史问题时查阅。
 - 协议正文的 Markdown 源文件位于 `docs/`（`user-agreement.md`、`privacy-policy.md`）；修改后运行 `python3 tools/build_legal_pages.py` 同步到 `res/raw/legal_user_agreement.txt`、`res/raw/legal_privacy.txt`，再运行 `python3 tools/verify_legal_pages.py` 校验（含 `LegalMarkdownTest` 宿主机解析测试）。
 - 版本号只改 `version.properties`，不要在 `AndroidManifest.xml` 或 Java/字符串资源里另写一份。
@@ -242,6 +243,8 @@ KEY_PASS_FILE=/path/to/key-password.txt \
 
 仓库自带一组无需设备的回归校验脚本，位于 [tools/](tools/)。多数脚本直接检查源码与资源，部分需要先完成构建（读取 `dist/` 中的 APK 或 `build/classes`），并用到 `javac`、`java`、`node`、`aapt2`、`apksigner` 以及 Python 的 `numpy`、`Pillow`。
 
+- 测试说明：当前开发环境是 Windows 桌面（非 Android 系统），以上脚本均为宿主侧源码/资源/编译/Node 模拟校验；依赖 Android 运行时的测试（真机安装、WebView 渲染与输入法、触感、系统权限与签名安装流程等）无法在本机直接执行，需交由用户在真机验证。
+
 在仓库根目录运行：
 
 ```sh
@@ -303,7 +306,7 @@ python3 tools/make_app_icon.py
 ## 中华人民共和国大陆地区的合规性
 
 - ICP备案信息：[陕ICP备2026018470号-2A](https://beian.miit.gov.cn/)
-- 公安备案信息：正在备案中
+- 公安备案状态：已备案
 
 ## 许可
 
