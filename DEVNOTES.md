@@ -3,13 +3,27 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.1.0`（versionCode 47）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.1.1`（versionCode 48）；版本号唯一来源是根目录 `version.properties`
 - minSdk 24（Android 7.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
 
 > 开发环境说明：当前开发环境是 Windows 桌面（非 Android 系统），可完成电脑侧开发、APK 构建、宿主校验与发布；本机没有 Android 运行时、手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法直接执行，需由用户在真机按需验证。产物保存在 `dist/` 并通过发布脚本上传更新服务器。下方历史版本记录中出现的手机真机安装、`/sdcard/Download/DSH-Go/`、早期在 Android 手机上使用 DSH Go 开发的流程已过期，仅作历史记录。
+
+## 1.1.1 的变化
+
+### 隐私协议与用户协议披露口径完善
+
+- 更新 `docs/privacy-policy.md`：补充系统 WebView 保存的 Cookie（含网页可能设置的第三方 Cookie）、LocalStorage、数据库与页面缓存等本地数据披露；补充更新包缓存、离线缓存可能包含页面内容提醒；明确不读取/上传 IMEI、MAC、Android ID、广告标识符等设备标识符，同时说明联网请求会发送 IP 地址、访问时间、请求地址及 User-Agent（含设备型号/系统版本/浏览器或应用版本等）；将“不会上传个人数据”改为区分应用自身与访问本站/检查更新必然产生的网络通信数据；明确系统 WebView 由设备系统或系统更新提供、不属于应用打包或接入的第三方 SDK；补充 Android 8.0+ 安装未知应用授权流程、Android 7.x 由系统安装器确认、系统分享组件、撤回同意路径与清除本地数据范围、未满 14 周岁监护人同意及重大变更重新征得同意的条款。
+- 更新 `docs/user-agreement.md`：明确系统 WebView 由设备操作系统或系统更新提供；删除与 GPLv3 冲突的商业转售限制并明确以 GPLv3 为准；补充系统文件选择器/系统分享组件说明及重大权利义务变化提示。
+- 运行 `python tools/build_legal_pages.py` 将两份 Markdown 原样同步到 `res/raw/legal_privacy.txt`、`res/raw/legal_user_agreement.txt`；两个协议最后更新/生效日期均为 2026年12月25日。
+
+### 验证与构建（1.1.1）
+
+- 验证：`verify_card_dialogs.py` **13/13 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_legal_pages.py` **35/35 PASS**（含 `LegalMarkdownTest`）；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **59/59 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS, 0 FAIL**；`verify_offline_cache.py` **38/38 PASS**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（仍是 Windows JDK 17 `javap` 输出 CRLF 导致 `MainActivity` 字节码正则不匹配的已知环境误报；源码检查与其余项全部 PASS，本次未改动开屏流程）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.1.1` / `VERSION_CODE=48`；`dist/Limitless-1.1.1.apk`（324403 字节，sha256 `999f060996c3bf7a1b3085c60739038b1b989adf16a13c0395a6fd35b50407f7`），v1 + v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 48 / versionName 1.1.1、minSdk 24、targetSdk 34；`zipalign -c 4` 通过；APK 内 `res/raw/legal_privacy.txt` 为 10861 字节且包含新版条款；`dist/version` 为 `v1.1.1` / `Limitless-1.1.1.apk` / `更新隐私协议与用户协议，完善披露口径`，已运行 `pwsh tools/publish_update.ps1 -Notes "更新隐私协议与用户协议，完善披露口径"` 上传至 `https://limitless.net.cn/forDown/LAPP/`。
+- **版本控制**：已提交并推送 `main`，打 `v1.1.1` 标签并推送。当前开发/构建/发布均在 Windows 桌面（非 Android 系统）完成，无 Android 运行时；真机安装与协议阅读验证按需由用户自行完成。
 
 ## 1.1.0 的变化
 
