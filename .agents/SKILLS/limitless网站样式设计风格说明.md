@@ -1,6 +1,8 @@
 ---
 name: 网站样式设计风格说明
 description: 当需要新建独立页面，或者修改页面样式时，可以参考本设计规范文档。
+author: limitless © Copyright 2021~2027 All rights reserved
+website: https://limitless.net.cn/
 ---
 # limitless 网站样式设计风格说明
 
@@ -34,7 +36,6 @@ limitless 主站是一套 **浅灰底 + 白色圆角卡片 + 近黑色细边框 
 - **洋红色**：`#e6007e`（特殊标记 / 实验性内容 / 数据可视化分类 / 品牌强调）
 - **黄色**：`#ffd100`（提示 / 高亮 / 待审核 / 临时标记）
 
-
 反正一句话：#ccc作为边框，#efefef和#fff交替使用（背景一般是#efefef，然后逐个嵌套，比如背景#efefef，卡片#fff，卡片内的代码块，按钮就又是#efefef了），需要作为强调使用的黑色是#1e1e1e（比如希望高亮的按钮，则底色是这个，字换为#efefef）。总之主要就是#fff，#efefef和#1e1e1e三个颜色作为主体。文字为#1e1e1e背景#efefef或者反之（强调的时候之类的）。一般开发的时候会给模板（html和style），参考着来就行。
 
 ### 字体
@@ -65,7 +66,7 @@ font-family: -apple-system, "PingFang SC", BlinkMacSystemFont, "Segoe UI",
 一般如下表所述，除非开发者强调说明了，否则都默认用这个。
 
 | 组件 | 规范 |
-|---|---|
+| --- | --- |
 | **卡片容器**（文章、侧栏 widget、分页、评论块、归档头） | 白底 `#fff`、`border-radius: 10px`、`border: 1px solid #1e1e1e`、`box-shadow: 0 0px 4px rgb(18 18 18 / 15%)`、`margin-bottom: 20px` |
 | **按钮**（`button`、`a.button`、submit） | 主色蓝底白字、圆角 `4px`、`text-transform: uppercase`、字距 `0.1em`；hover/active 翻转为白底主色字 |
 | **输入框**（text/email/password/textarea 等） | `border: 1px solid #ccc`、`border-radius: 10px`、`padding: 10px`、`background: #efefef`；focus 时文字变 `#333` |
@@ -197,7 +198,7 @@ font-family: -apple-system, "PingFang SC", BlinkMacSystemFont, "Segoe UI",
 ### 独立风格
 
 | 页面 | 实际风格 |
-|---|---|
+| --- | --- |
 | `wyb/Kerr_hole` | **深色科技风**：背景 `#1e1e1e`、Plotly 3D 交互图表（无白色圆角卡片、无主站按钮体系），配套 MathJax |
 | `wyb/kongtiaoxingnengjisuan` | **深色荧光绿科技风**：背景 `#0b0d10`/面板 `#141a1f`、主色荧光绿 `#00ff9d`、等宽字体 `Courier New`、面板无圆角、顶部绿色渐变条、输入框聚焦绿色光环 |
 | `wyb/DysonSphereProgramTool` | **工业游戏工具风**：白底、`#d3d3d3` 虚线边框、无圆角卡片、深蓝灰配色（`#4A5C72` 等）、表格布局，基于 Vue 2 + jQuery |
