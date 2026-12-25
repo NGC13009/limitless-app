@@ -51,8 +51,9 @@ import java.lang.ref.WeakReference;
  * 仍能获得系统调校的提示，而不是退化为普通振动。
  *
  * API 30+ 上直接由 Vibrator 播放使用 VibrationAttributes.USAGE_TOUCH。
- * API 30/31/预定义类型位于嵌套类中，仅在 SDK 门控
- * 之后加载；外层类从不引用它们。所有播放
+ * API 26 的 VibrationEffect/振幅控制以及 API 30/31/预定义类型位于嵌套类中，
+ * 仅在 SDK 门控之后加载；外层类从不引用它们，API 24/25 使用旧版
+ * Vibrator 时序模式。所有播放
  * 都在主线程运行（网页桥接从它自己的后台
  * 线程调用），锚点 View 是由每个 Activity 在
  * onResume 中设置的 WeakReference，设备/能力探测只缓存一次。
@@ -141,11 +142,17 @@ final class Haptics {
                 P_LOW_TICK, P_TICK, P_CLICK};
     }
 
+    // 与 VibrationEffect.EFFECT_* 常量一致（API 29 预定义效果）；
+    // 用纯 int 保存，避免 API 24/25 加载外层 Haptics 时解析 VibrationEffect。
+    private static final int PREDEFINED_CLICK = 0;
+    private static final int PREDEFINED_DOUBLE_CLICK = 1;
+    private static final int PREDEFINED_TICK = 2;
+    private static final int PREDEFINED_HEAVY_CLICK = 5;
     private static final int[] PREDEFINED_IDS = {
-            VibrationEffect.EFFECT_CLICK,
-            VibrationEffect.EFFECT_DOUBLE_CLICK,
-            VibrationEffect.EFFECT_TICK,
-            VibrationEffect.EFFECT_HEAVY_CLICK,
+            PREDEFINED_CLICK,
+            PREDEFINED_DOUBLE_CLICK,
+            PREDEFINED_TICK,
+            PREDEFINED_HEAVY_CLICK,
     };
     private static final int PREDEFINED_SLOTS = 6;
     private static final int EFFECT_SLOTS = 64;
@@ -543,9 +550,9 @@ final class Haptics {
             case SPLASH_INFINITY_CROSS:
             case SPLASH_DOT:
             case SPLASH_LOADING_TICK:
-                return VibrationEffect.EFFECT_CLICK;
+                return PREDEFINED_CLICK;
             case SPLASH_WORD:
-                return VibrationEffect.EFFECT_TICK;
+                return PREDEFINED_TICK;
             case SUCCESS:
             case FAVORITE_ADD:
             case DRAWER_OPEN:
@@ -554,7 +561,7 @@ final class Haptics {
             case SPIN:
             case SPLASH_INFINITY_START:
             case SPLASH_SWASH:
-                return VibrationEffect.EFFECT_DOUBLE_CLICK;
+                return PREDEFINED_DOUBLE_CLICK;
             case ERROR:
             case EXIT:
             case SNAP:
@@ -563,7 +570,7 @@ final class Haptics {
             case DRAWER_TAP:
             case LOGO_TAP:
             case LOGO_SPIN:
-                return VibrationEffect.EFFECT_HEAVY_CLICK;
+                return PREDEFINED_HEAVY_CLICK;
             default:
                 return -1;
         }
@@ -631,12 +638,9 @@ final class Haptics {
         if (tryPredefined(device, effect)) {
             return;
         }
-        // 5) 最后手段：振幅可控波形。
+        // 5) 最后手段：振幅可控波形（API 24/25 退回旧的时序模式）。
         try {
-            VibrationEffect waveform = buildWaveform(device, effect, level);
-            if (waveform != null) {
-                fire(device.vibrator, waveform);
-            }
+            playWaveform(device, effect, level);
         } catch (RuntimeException e) {
             // 触感是尽力而为：一次失败的振动绝不能破坏操作。
         }
@@ -677,12 +681,7 @@ final class Haptics {
             return false;
         }
         try {
-            VibrationEffect composed = PrimitivesApi30.build(effect, level, device);
-            if (composed == null) {
-                return false;
-            }
-            fire(device.vibrator, composed);
-            return true;
+            return PrimitivesApi30.play(device, effect, level);
         } catch (RuntimeException e) {
             compositionRejected[effect] = true;
             return false;
@@ -725,20 +724,10 @@ final class Haptics {
             return false;
         }
         try {
-            VibrationEffect predefined = PredefinedApi29.create(id);
-            fire(device.vibrator, predefined);
-            return true;
+            return PredefinedApi29.play(device.vibrator, id);
         } catch (RuntimeException e) {
             predefinedRejected[id] = true;
             return false;
-        }
-    }
-
-    private static void fire(Vibrator vibrator, VibrationEffect effect) {
-        if (Build.VERSION.SDK_INT >= 30) {
-            Api30Vibration.fire(vibrator, effect);
-        } else {
-            vibrator.vibrate(effect);
         }
     }
 
@@ -776,10 +765,8 @@ final class Haptics {
                     hasVibrator = false;
                 }
                 if (hasVibrator) {
-                    try {
-                        amplitudeControl = vibrator.hasAmplitudeControl();
-                    } catch (RuntimeException e) {
-                        amplitudeControl = false;
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        amplitudeControl = Api26Vibration.hasAmplitudeControl(vibrator);
                     }
                     if (Build.VERSION.SDK_INT >= 31) {
                         boolean[] queried = Api31.primitivesSupported(vibrator);
@@ -815,11 +802,10 @@ final class Haptics {
         return service instanceof Vibrator ? (Vibrator) service : null;
     }
 
-    private static VibrationEffect buildWaveform(Device device, int effect,
-                                                 float level) {
+    private static void playWaveform(Device device, int effect, float level) {
         Step[] steps = spec(effect);
         if (steps == null) {
-            return null;
+            return;
         }
         boolean amplitudeControl = device.amplitudeControl;
         long[] timings = new long[steps.length * 2];
@@ -834,22 +820,62 @@ final class Haptics {
                         Math.round(step.amplitude * level), 1f, 255f);
             }
         }
-        if (amplitudes != null) {
-            return VibrationEffect.createWaveform(timings, amplitudes, -1);
+        if (Build.VERSION.SDK_INT >= 26) {
+            Api26Vibration.play(device.vibrator, timings, amplitudes);
+        } else {
+            // Android 7.0/7.1（API 24/25）没有 VibrationEffect 与振幅控制，
+            // 用改动前的时序模式按相同的开关节奏播放。
+            device.vibrator.vibrate(timings, -1);
         }
-        // 没有振幅控制时，马达只能开关，因此按
-        // 相同开关时序模式以固定强度播放。
-        return VibrationEffect.createWaveform(timings, -1);
     }
 
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
     }
 
+    /** API 26+ 振幅控制与 VibrationEffect 波形。 */
+    private static final class Api26Vibration {
+
+        private Api26Vibration() {
+        }
+
+        static boolean hasAmplitudeControl(Vibrator vibrator) {
+            try {
+                return vibrator.hasAmplitudeControl();
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        static void play(Vibrator vibrator, long[] timings, int[] amplitudes) {
+            VibrationEffect waveform = amplitudes != null
+                    ? VibrationEffect.createWaveform(timings, amplitudes, -1)
+                    : VibrationEffect.createWaveform(timings, -1);
+            fire(vibrator, waveform);
+        }
+
+        static void fire(Vibrator vibrator, VibrationEffect effect) {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Api30Vibration.fire(vibrator, effect);
+            } else {
+                vibrator.vibrate(effect);
+            }
+        }
+    }
+
     /** API 30 组合路径：仅在平台支持时加载。 */
     private static final class PrimitivesApi30 {
 
         private PrimitivesApi30() {
+        }
+
+        static boolean play(Device device, int effect, float level) {
+            VibrationEffect composed = build(effect, level, device);
+            if (composed == null) {
+                return false;
+            }
+            Api30Vibration.fire(device.vibrator, composed);
+            return true;
         }
 
         static VibrationEffect build(int effect, float level, Device device) {
@@ -876,6 +902,15 @@ final class Haptics {
     private static final class PredefinedApi29 {
 
         private PredefinedApi29() {
+        }
+
+        static boolean play(Vibrator vibrator, int id) {
+            VibrationEffect predefined = create(id);
+            if (predefined == null) {
+                return false;
+            }
+            Api26Vibration.fire(vibrator, predefined);
+            return true;
         }
 
         static VibrationEffect create(int id) {

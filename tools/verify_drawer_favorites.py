@@ -647,7 +647,7 @@ def main():
           and "HapticFeedbackConstants.CONTEXT_CLICK" in fallback_body
           and "NATIVE_CONFIRM_API" in fallback_body
           and "case DRAWER_TAP:" in predefined_body
-          and "EFFECT_HEAVY_CLICK" in predefined_body)
+          and "PREDEFINED_HEAVY_CLICK" in predefined_body)
     if ANDROID_JAR.exists() and shutil.which("javap"):
         out = subprocess.check_output(
             ["javap", "-constants", "-classpath", str(ANDROID_JAR),

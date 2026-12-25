@@ -391,32 +391,23 @@ public class MainActivity extends Activity
     private final class EdgeInsetsListener implements View.OnApplyWindowInsetsListener {
         @Override
         public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
-            int left;
-            int top;
-            int right;
-            int bottom;
+            int[] barInsets;
             if (Build.VERSION.SDK_INT >= 30) {
-                Insets bars = insets.getInsets(
-                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                left = bars.left;
-                top = bars.top;
-                right = bars.right;
-                bottom = bars.bottom;
+                barInsets = InsetsApi30.read(insets);
+            } else if (Build.VERSION.SDK_INT >= 28) {
+                barInsets = InsetsApi28.read(insets);
             } else {
-                left = insets.getStableInsetLeft();
-                top = insets.getStableInsetTop();
-                right = insets.getStableInsetRight();
-                bottom = insets.getStableInsetBottom();
-                if (Build.VERSION.SDK_INT >= 28) {
-                    DisplayCutout cutout = insets.getDisplayCutout();
-                    if (cutout != null) {
-                        left = Math.max(left, cutout.getSafeInsetLeft());
-                        top = Math.max(top, cutout.getSafeInsetTop());
-                        right = Math.max(right, cutout.getSafeInsetRight());
-                        bottom = Math.max(bottom, cutout.getSafeInsetBottom());
-                    }
-                }
+                barInsets = new int[]{
+                        insets.getStableInsetLeft(),
+                        insets.getStableInsetTop(),
+                        insets.getStableInsetRight(),
+                        insets.getStableInsetBottom(),
+                };
             }
+            int left = barInsets[0];
+            int top = barInsets[1];
+            int right = barInsets[2];
+            int bottom = barInsets[3];
             updateEdgeInsets(left, top, right, bottom);
             return withoutSystemBarInsets(insets);
         }
@@ -434,18 +425,56 @@ public class MainActivity extends Activity
      */
     private static WindowInsets withoutSystemBarInsets(WindowInsets insets) {
         if (Build.VERSION.SDK_INT >= 30) {
+            return InsetsApi30.withoutSystemBarInsets(insets);
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            return InsetsApi29.withoutSystemBarInsets(insets);
+        }
+        return insets.replaceSystemWindowInsets(new Rect(0, 0, 0, 0));
+    }
+
+    /** API 30+ 的 systemBars + displayCutout insets；类型隔离在嵌套类中。 */
+    private static final class InsetsApi30 {
+        static int[] read(WindowInsets insets) {
+            Insets bars = insets.getInsets(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            return new int[]{bars.left, bars.top, bars.right, bars.bottom};
+        }
+
+        static WindowInsets withoutSystemBarInsets(WindowInsets insets) {
             return new WindowInsets.Builder(insets)
                     .setInsets(WindowInsets.Type.systemBars()
                             | WindowInsets.Type.displayCutout(), Insets.NONE)
                     .build();
         }
-        if (Build.VERSION.SDK_INT >= 29) {
+    }
+
+    /** API 29 的 WindowInsets.Builder；没有 WindowInsets.Type。 */
+    private static final class InsetsApi29 {
+        static WindowInsets withoutSystemBarInsets(WindowInsets insets) {
             return new WindowInsets.Builder(insets)
                     .setSystemWindowInsets(Insets.NONE)
                     .setStableInsets(Insets.NONE)
                     .build();
         }
-        return insets.replaceSystemWindowInsets(new Rect(0, 0, 0, 0));
+    }
+
+    /** API 28–29：稳定栏 insets 与显示挖孔安全区取最大值。 */
+    private static final class InsetsApi28 {
+        static int[] read(WindowInsets insets) {
+            int left = insets.getStableInsetLeft();
+            int top = insets.getStableInsetTop();
+            int right = insets.getStableInsetRight();
+            int bottom = insets.getStableInsetBottom();
+            DisplayCutout cutout = insets.getDisplayCutout();
+            if (cutout != null) {
+                left = Math.max(left, cutout.getSafeInsetLeft());
+                top = Math.max(top, cutout.getSafeInsetTop());
+                right = Math.max(right, cutout.getSafeInsetRight());
+                bottom = Math.max(bottom, cutout.getSafeInsetBottom());
+            }
+            return new int[]{left, top, right, bottom};
+        }
     }
 
     private final class EdgeLayoutListener implements View.OnLayoutChangeListener {
@@ -2191,7 +2220,11 @@ public class MainActivity extends Activity
         });
         webView.setOnHorizontalSwipeListener(this);
 
-        webView.setWebViewClient(new LimitlessClient());
+        if (Build.VERSION.SDK_INT >= 26) {
+            webView.setWebViewClient(new LimitlessClientApi26());
+        } else {
+            webView.setWebViewClient(new LimitlessClient());
+        }
         webView.setWebChromeClient(new LimitlessChrome());
         // addJavascriptInterface 只对之后加载的页面生效；必须在页面加载前注册持久桥，
         // 每次离线捕获只切换 active 桥的状态，不能给已加载页面临时注入。
@@ -2232,12 +2265,7 @@ public class MainActivity extends Activity
         window.setNavigationBarColor(barColor);
         boolean darkIcons = !darkDrawer;
         if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(darkIcons ? mask : 0, mask);
-            }
+            BarTintApi30.setSystemBarsAppearance(window, darkIcons);
         }
         int flags = window.getDecorView().getSystemUiVisibility();
         int lightMask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
@@ -2248,6 +2276,18 @@ public class MainActivity extends Activity
             flags &= ~lightMask;
         }
         window.getDecorView().setSystemUiVisibility(flags);
+    }
+
+    /** API 30+ 系统栏图标深浅色；WindowInsetsController 类型隔离在嵌套类中。 */
+    private static final class BarTintApi30 {
+        static void setSystemBarsAppearance(Window window, boolean darkIcons) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(darkIcons ? mask : 0, mask);
+            }
+        }
     }
 
     private String currentUrl() {
@@ -2799,7 +2839,10 @@ public class MainActivity extends Activity
             lastUrl = failedUrl != null ? failedUrl : lastUrl;
             showErrorView(getString(R.string.error_title), getString(R.string.error_ssl));
         }
+    }
 
+    /** API 26+ 渲染进程异常退出回调（RenderProcessGoneDetail 在 API 26 才存在）。 */
+    private final class LimitlessClientApi26 extends LimitlessClient {
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             if (isFinishing() || isDestroyed()) {

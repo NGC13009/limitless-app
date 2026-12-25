@@ -68,7 +68,7 @@ aapt2 link -o "$BUILD/unsigned.apk" \
     --manifest AndroidManifest.xml \
     "$BUILD/res.zip" \
     --java "$BUILD/gen" \
-    --min-sdk-version 26 \
+    --min-sdk-version 24 \
     --target-sdk-version 34 \
     --version-code "$VERSION_CODE" \
     --version-name "$VERSION_NAME"
@@ -85,7 +85,7 @@ jar cf "$BUILD/app.jar" -C "$BUILD/classes" .
 java -cp "$D8_JAR" com.android.tools.r8.D8 \
     --release \
     --lib "$ANDROID_JAR" \
-    --min-api 26 \
+    --min-api 24 \
     --output "$BUILD/dex" \
     "$BUILD/app.jar"
 
@@ -116,8 +116,8 @@ if [[ -f "$KEYSTORE" ]]; then
         --ks-key-alias "$KS_ALIAS" \
         --ks-pass "pass:$KS_PASS" \
         --key-pass "pass:$KEY_PASS" \
-        --min-sdk-version 26 \
-        --v1-signing-enabled false \
+        --min-sdk-version 24 \
+        --v1-signing-enabled true \
         --v2-signing-enabled true \
         --v3-signing-enabled true \
         --v4-signing-enabled false \

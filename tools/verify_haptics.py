@@ -190,7 +190,7 @@ def main():
         "tryComposition(device, effect, level)",
         "fallbackNativeFeedback(effect)",
         "tryPredefined(device, effect)",
-        "buildWaveform(device, effect, level)",
+        "playWaveform(device, effect, level)",
     ]
     positions = [play_body.find(t) for t in order_tokens]
     check("fallback order is native -> composition -> native fallback -> predefined -> waveform",
@@ -263,11 +263,14 @@ def main():
         check("native HapticFeedbackConstants ids match the compile SDK", False,
               "android.jar or javap missing")
     device_body = method_body(strip_comments(haptics), "device")
+    api26_body = method_body(strip_comments(haptics), "hasAmplitudeControl")
     check("device capabilities are probed once and cached (thread-safe)",
           "volatile Device cachedDevice" in haptics
           and "synchronized (Haptics.class)" in device_body
           and "vibrator.hasVibrator()" in device_body
-          and "vibrator.hasAmplitudeControl()" in device_body
+          and "Api26Vibration.hasAmplitudeControl(vibrator)" in device_body
+          and "Build.VERSION.SDK_INT >= 26" in device_body
+          and "vibrator.hasAmplitudeControl()" in api26_body
           and "Api31.primitivesSupported(vibrator)" in device_body
           and "Api31.effectsSupported(vibrator, PREDEFINED_IDS)" in device_body
           and "Build.VERSION.SDK_INT >= 31" in device_body
@@ -292,18 +295,22 @@ def main():
           and "0.02f, 1f" in compose_body
           and "composition.compose()" in compose_body
           and "Build.VERSION.SDK_INT < 30" in try_compose
-          and "PrimitivesApi30.build(effect, level, device)" in try_compose)
+          and "PrimitivesApi30.play(device, effect, level)" in try_compose)
     predefined_try = method_body(strip_comments(haptics), "tryPredefined")
     predefined_map = method_body(strip_comments(haptics), "predefinedForEffect")
     predefined_create = method_body(strip_comments(haptics), "create")
     check("predefined EFFECT_CLICK/TICK/HEAVY_CLICK/DOUBLE_CLICK is the next fallback",
           "VibrationEffect.createPredefined(id)" in predefined_create
           and "vibrator.areEffectsSupported(ids)" in api31_eff
-          and "PredefinedApi29.create(id)" in predefined_try
+          and "PredefinedApi29.play(device.vibrator, id)" in predefined_try
           and "predefinedRejected[id]" in predefined_try
           and "predefinedForEffect(effect)" in predefined_try
-          and all(("VibrationEffect.EFFECT_%s" % name) in predefined_map
-                  for name in ("CLICK", "DOUBLE_CLICK", "TICK", "HEAVY_CLICK")))
+          and all(("return PREDEFINED_%s;" % name) in predefined_map
+                  for name in ("CLICK", "DOUBLE_CLICK", "TICK", "HEAVY_CLICK"))
+          and "PREDEFINED_CLICK = 0;" in haptics
+          and "PREDEFINED_DOUBLE_CLICK = 1;" in haptics
+          and "PREDEFINED_TICK = 2;" in haptics
+          and "PREDEFINED_HEAVY_CLICK = 5;" in haptics)
     fire_body = method_body(strip_comments(haptics), "fire")
     check("direct vibrator use on API 30+ is marked USAGE_TOUCH",
           "Build.VERSION.SDK_INT >= 30" in fire_body
@@ -312,13 +319,18 @@ def main():
           and "VibrationAttributes.createForUsage(" in haptics
           and "VibrationAttributes.USAGE_TOUCH" in haptics
           and "private static final class Api30Vibration" in haptics)
-    waveform_body = method_body(strip_comments(haptics), "buildWaveform")
+    waveform_body = method_body(strip_comments(haptics), "playWaveform")
+    api26_waveform = method_body(strip_comments(haptics), "play",
+                                 "long[] timings")
     check("waveform fallback has amplitude control path and timings-only path",
           "device.amplitudeControl" in waveform_body
-          and "createWaveform(timings, amplitudes, -1)" in waveform_body
-          and "createWaveform(timings, -1)" in waveform_body
           and "amplitudes[i * 2 + 1] = (int) clamp(" in waveform_body
-          and "1f, 255f" in waveform_body)
+          and "1f, 255f" in waveform_body
+          and "Api26Vibration.play(device.vibrator, timings, amplitudes)" in waveform_body
+          and "device.vibrator.vibrate(timings, -1);" in waveform_body
+          and "Build.VERSION.SDK_INT >= 26" in waveform_body
+          and "createWaveform(timings, amplitudes, -1)" in api26_waveform
+          and "createWaveform(timings, -1)" in api26_waveform)
     default_vib_body = method_body(strip_comments(haptics), "defaultVibrator")
     check("API 31 helper uses VibratorManager default vibrator",
           "Context.VIBRATOR_MANAGER_SERVICE" in default_vib_body
@@ -357,12 +369,13 @@ def main():
     if (CLASSES / "cn" / "net" / "limitless" / "Haptics.class").exists():
         outer = javap(["-p", "-v", "-classpath", str(CLASSES),
                        "cn.net.limitless.Haptics"])
-        check("outer Haptics class has no API 30/31 type references",
-              "VibrationEffect$Composition" not in outer
+        check("outer Haptics class has no API 26/30/31 type references",
+              "VibrationEffect" not in outer
               and "VibratorManager" not in outer
               and "VibrationAttributes" not in outer)
         check("API-specific nested classes are compiled separately",
-              (CLASSES / "cn" / "net" / "limitless" / "Haptics$PrimitivesApi30.class").exists()
+              (CLASSES / "cn" / "net" / "limitless" / "Haptics$Api26Vibration.class").exists()
+              and (CLASSES / "cn" / "net" / "limitless" / "Haptics$PrimitivesApi30.class").exists()
               and (CLASSES / "cn" / "net" / "limitless" / "Haptics$PredefinedApi29.class").exists()
               and (CLASSES / "cn" / "net" / "limitless" / "Haptics$Api30Vibration.class").exists()
               and (CLASSES / "cn" / "net" / "limitless" / "Haptics$Api31.class").exists())
@@ -379,7 +392,7 @@ def main():
             "tryComposition",
             "fallbackNativeFeedback",
             "tryPredefined",
-            "buildWaveform",
+            "playWaveform",
         )
         order_pos = [play_code.find(m) for m in order_markers]
         perf_code = (hap_bytecode[perf_start:
@@ -397,6 +410,8 @@ def main():
                                 "cn.net.limitless.Haptics$Api30Vibration"])
         api31_bytecode = javap(["-p", "-c", "-classpath", str(CLASSES),
                                 "cn.net.limitless.Haptics$Api31"])
+        api26_bytecode = javap(["-p", "-c", "-classpath", str(CLASSES),
+                                "cn.net.limitless.Haptics$Api26Vibration"])
         check("nested API classes own composition/predefined/attributes/query bytecode",
               "VibrationEffect.startComposition" in comp_bytecode
               and "VibrationEffect$Composition.addPrimitive" in comp_bytecode
@@ -407,7 +422,10 @@ def main():
               in attrs_bytecode
               and "Vibrator.arePrimitivesSupported" in api31_bytecode
               and "Vibrator.areEffectsSupported" in api31_bytecode
-              and "VibratorManager.getDefaultVibrator" in api31_bytecode)
+              and "VibratorManager.getDefaultVibrator" in api31_bytecode
+              and "VibrationEffect.createWaveform" in api26_bytecode
+              and "Vibrator.hasAmplitudeControl" in api26_bytecode
+              and "Vibrator.vibrate:(Landroid/os/VibrationEffect;)V" in api26_bytecode)
     else:
         check("outer Haptics class has no API 30/31 type references", False,
               "build/classes missing; run ./build.sh first")
