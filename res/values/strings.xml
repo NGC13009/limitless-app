@@ -90,6 +90,8 @@
     <string name="about_components_empty">无</string>
     <string name="about_close">关闭</string>
     <string name="about_url_copied">已复制网址链接文本</string>
+    <string name="about_official_prefix">此应用的官网：</string>
+    <string name="about_official_url">https://limitless.net.cn/?p=4960</string>
 
     <string name="privacy_title">隐私协议</string>
     <string name="user_agreement_title">用户协议</string>

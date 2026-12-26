@@ -309,7 +309,10 @@ def main():
           and string_value("about_components_title") == "组件列表"
           and string_value("about_components_empty") == "无"
           and string_value("about_close") == "关闭"
-          and string_value("about_url_copied") == "已复制网址链接文本")
+          and string_value("about_url_copied") == "已复制网址链接文本"
+          and string_value("about_official_prefix") == "此应用的官网："
+          and string_value("about_official_url")
+          == "https://limitless.net.cn/?p=4960")
     about_java = read(ABOUT)
     dialog_java = read(SRC / "LimitlessDialog.java")
     check("About dialog links are clickable without underlines",
@@ -320,7 +323,9 @@ def main():
           and "new LimitlessDialog.Builder(activity)" in about_java
           and "showGpl3(activity)" in about_java
           and "showComponents(activity)" in about_java
-          and "copyWebsiteUrl(activity)" in about_java)
+          and "copyWebsiteUrl(activity)" in about_java
+          and "openExternal(activity," in about_java
+          and "new Intent(Intent.ACTION_VIEW, Uri.parse(url))" in about_java)
     check("components list dialog shows 无 and closes with 关闭",
           "R.string.about_components_empty" in about_java
           and "R.string.about_components_title" in about_java

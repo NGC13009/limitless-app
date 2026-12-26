@@ -244,7 +244,7 @@ DEVELOPMENT_GUIDE.md      本文档
 | `SettingsActivity.java` | 设置页：侧栏项显隐、滑动模式、悬浮球、收藏长按时长、开屏开关、触感开关与强度、自动更新、协议/备案/关于 |
 | `PrivacyActivity.java` | 原生 TextView + `LegalMarkdown` 渲染协议页，链接走 `LinkSpan` |
 | `LegalMarkdown.java` | Markdown 子集解析为 `SpannableStringBuilder`（标题/引用/列表/表格/粗体/行内代码/链接/内联 `<a>`） |
-| `AboutDialog.java` | 关于卡片弹窗、GPLv3/组件/官网链接（加粗无下划线可点击）、版本读取 |
+| `AboutDialog.java` | 关于卡片弹窗、GPLv3/组件/官网外链/复制网址链接（加粗无下划线可点击）、版本读取 |
 | `LimitlessDialog.java` | 统一卡片弹窗（标题、可滚动正文/自定义内容、等宽文字按钮、`Spanned` 链接自动可点、窗口尺寸与 dim） |
 | `MaxHeightScrollView.java` | 弹窗长正文的最大高度滚动容器 |
 | `AppInfo.java` | 从 PackageManager 读版本名 |
@@ -364,7 +364,7 @@ DEVELOPMENT_GUIDE.md      本文档
 ### 5.9 设置、关于、备案与应用信息
 
 - 设置页分区：侧边菜单、滑动操作、APP 悬浮操作按钮、开屏、触感反馈、其他、应用更新。“恢复默认外观”只重置外观键（菜单颜色/不透明度/模糊/宽度），不要重置触感键。
-- 关于对话框版本读 `AppInfo`；版权/网站/标题/链接文案各用唯一字符串资源；GPLv3 / 组件列表 / 网址三个链接统一 `appendLink` 加 `StyleSpan(Typeface.BOLD)`、无下划线可点击；官网链接点击写剪贴板并提示。
+- 关于对话框版本读 `AppInfo`；版权/网站/标题/链接文案各用唯一字符串资源；GPLv3 / 组件列表 / 官网链接 / 网址四个链接统一 `appendLink` 加 `StyleSpan(Typeface.BOLD)`、无下划线可点击；官网链接点击用系统浏览器打开，末尾网址链接点击写剪贴板并提示。
 - “其他”分区在隐私协议下方、关于上方有“应用备案信息”行：标题“应用备案信息”，内容含 ICP 备案号（加粗可点击 `ClickableSpan` + `LinkMovementMethod`，点击播 `Haptics.LINK` 并用 `ACTION_VIEW` 打开 `https://beian.miit.gov.cn/`）与公安备案状态；文案与链接各自独立字符串资源。新 App 必须替换成自己的备案信息。
 - `LICENSE`（仓库根）与 `res/raw/gpl3.txt` 必须字节一致（官方 GPLv3 原文 35149 字节，SHA-256 `3972dc97…`）；改任意一个都同步另一个并跑 `verify_gesture_drawer.py`。
 

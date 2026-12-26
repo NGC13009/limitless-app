@@ -111,10 +111,16 @@ def main():
           "import android.graphics.Typeface;" in about_java
           and "import android.text.style.StyleSpan;" in about_java
           and "new StyleSpan(Typeface.BOLD)" in about_java
-          and about_java.count("appendLink(content,") == 3
+          and about_java.count("appendLink(content,") == 4
           and "R.string.license_gpl3_title" in about_java
           and "R.string.about_components_title" in about_java
-          and "R.string.app_url" in about_java)
+          and "R.string.app_url" in about_java
+          and string_value("about_official_prefix") == "此应用的官网："
+          and string_value("about_official_url")
+          == "https://limitless.net.cn/?p=4960"
+          and "R.string.about_official_prefix" in about_java
+          and "R.string.about_official_url" in about_java
+          and "new Intent(Intent.ACTION_VIEW, Uri.parse(url))" in about_java)
 
     # --- 构建并签名的 APK ------------------------------------------------
     apk = current_apk(ROOT, version_name or "")

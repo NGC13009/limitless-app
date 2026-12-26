@@ -3,13 +3,26 @@
 `limitless.net.cn` 的超轻量 Android 客户端，用来替代旧的在线封装 App（旧包名 `com.keafsq.kpxcruo`）。
 
 - 包名：`cn.net.limitless`
-- 版本：`1.1.1`（versionCode 48）；版本号唯一来源是根目录 `version.properties`
+- 版本：`1.1.2`（versionCode 49）；版本号唯一来源是根目录 `version.properties`
 - minSdk 24（Android 7.0），targetSdk 34
 - 权限：`INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`（`VIBRATE` 是普通权限，安装时自动授予；安装更新时还需用户允许“安装未知应用”）；不申请存储权限
 - 无 AndroidX、无 Kotlin 标准库、无第三方 SDK、无广告、无统计
 - 当前使用最新的 LAPPCERT 证书签名（SHA-256 `892d6ac9…`）；旧线 2.1.0 及以前使用旧的自签证书（`9a133ce0…`），签名不同，不能覆盖安装，需先卸载旧版；APK 约 300 KB
 
 > 开发环境说明：当前开发环境是 Windows 桌面（非 Android 系统），可完成电脑侧开发、APK 构建、宿主校验与发布；本机没有 Android 运行时、手机环境或 `/sdcard/Download/DSH-Go/` 测试目录，依赖 Android 运行时的测试（真机安装、WebView、输入法、触感、系统权限等）无法直接执行，需由用户在真机按需验证。产物保存在 `dist/` 并通过发布脚本上传更新服务器。下方历史版本记录中出现的手机真机安装、`/sdcard/Download/DSH-Go/`、早期在 Android 手机上使用 DSH Go 开发的流程已过期，仅作历史记录。
+
+## 1.1.2 的变化
+
+### 关于页面新增官网链接
+
+- `AboutDialog` 在版权行下方新增一行“此应用的官网：https://limitless.net.cn/?p=4960”，前缀与网址分别使用独立字符串资源 `about_official_prefix` / `about_official_url`；其中网址通过 `appendLink` 加粗、无下划线、可点击，点击播放 `Haptics.LINK` 并通过系统浏览器（`Intent.ACTION_VIEW`）打开，无可用浏览器时提示 `no_app_for_link`。保留原有官网网址链接的点击复制功能。
+- 同步更新 `README.md`、`AGENTS.md`、`DEVELOPMENT_GUIDE.md` 与校验脚本 `tools/verify_app_info.py`、`tools/verify_gesture_drawer.py`、`tools/verify_haptics.py`。
+
+### 验证与构建（1.1.2）
+
+- 验证：`verify_card_dialogs.py` **13/13 PASS**；`verify_app_info.py` **9/9 PASS**；`verify_legal_pages.py` **35/35 PASS**；`verify_gesture_drawer.py` **46/46 PASS**；`verify_haptics.py` **67/67 PASS**；`verify_drawer_favorites.py` **59/59 PASS**；`verify_update.py` **34/34 PASS**；`verify_edge_to_edge.py` **76/76 PASS, 0 FAIL**；`verify_image_metadata.py` **3 PASS / 0 FAIL**；`verify_infinity_order.py` **57 checks PASS**；`verify_offline_cache.py` **38/38 PASS**；`verify_splash_pacing.py --label new --out-dir scratch/verify6` **83 PASS / 1 FAIL**（仍是 Windows JDK 17 `javap` 输出 CRLF 导致 `MainActivity` 字节码正则不匹配的已知环境误报；源码检查与其余项全部 PASS，本次未改动开屏流程）。
+- **构建**：`version.properties` 为 `VERSION_NAME=1.1.2` / `VERSION_CODE=49`；`dist/Limitless-1.1.2.apk`（324403 字节，sha256 `8c14d8a87e2b2694e4222979cd192b753cf8dc668e2792b41d2850779710da57`），v2 + v3 签名证书 SHA-256 `892d6ac9…`；`aapt2 dump badging` 确认包名 `cn.net.limitless`、versionCode 49 / versionName 1.1.2、minSdk 24、targetSdk 34、权限 `INTERNET` + `VIBRATE` + `REQUEST_INSTALL_PACKAGES`；`zipalign -c 4` 通过；`dist/version` 为 `v1.1.2` / `Limitless-1.1.2.apk` / `关于页面新增官网链接`，已运行 `pwsh tools/publish_update.ps1 -Notes "关于页面新增官网链接"` 上传至 `https://limitless.net.cn/forDown/LAPP/`。
+- **版本控制**：已提交并推送 `main`，打 `v1.1.2` 标签并推送。当前开发/构建/发布均在 Windows 桌面（非 Android 系统）完成，无 Android 运行时；真机安装与关于页链接跳转验证按需由用户自行完成。
 
 ## 1.1.1 的变化
 

@@ -630,7 +630,7 @@ def main():
           and "Haptics.play(context, Haptics.SNAP);" in snap_body
           and snap_body.find("AppSettings.setBallYFraction") < snap_body.find("Haptics.SNAP"))
     check("About dialog links play LINK, URL copy plays SUCCESS, close buttons TAP",
-          about.count("Haptics.play(activity, Haptics.LINK);") == 2
+          about.count("Haptics.play(activity, Haptics.LINK);") == 3
           and about.count("Haptics.play(activity, Haptics.TAP)") == 3
           and "Haptics.play(activity, Haptics.SUCCESS);" in about)
 

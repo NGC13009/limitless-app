@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -21,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * 关于对话框。文本来自资源，因此页脚、网站 URL 和版权行只有一个来源；
  * 版本号从打包的清单文件读取。可点击的标签会打开内置的 GPLv3 文本、
- * 组件列表，以及复制网站 URL。
+ * 组件列表与系统浏览器中的官网链接，以及复制网站 URL。
  */
 final class AboutDialog {
 
@@ -57,7 +59,18 @@ final class AboutDialog {
                     }
                 });
         content.append("\n\n")
-                .append(activity.getString(R.string.app_copyright)).append("\n");
+                .append(activity.getString(R.string.app_copyright)).append("\n")
+                .append(activity.getString(R.string.about_official_prefix));
+        appendLink(content, activity.getString(R.string.about_official_url), linkColor,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        Haptics.play(activity, Haptics.LINK);
+                        openExternal(activity,
+                                activity.getString(R.string.about_official_url));
+                    }
+                });
+        content.append("\n");
         appendLink(content, activity.getString(R.string.app_url), linkColor,
                 new Runnable() {
                     @Override
@@ -129,6 +142,14 @@ final class AboutDialog {
                 .setPositiveButton(R.string.about_close, (d, which) ->
                         Haptics.play(activity, Haptics.TAP))
                 .show();
+    }
+
+    private static void openExternal(Activity activity, String url) {
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception e) {
+            Toast.makeText(activity, R.string.no_app_for_link, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static void copyWebsiteUrl(Activity activity) {
