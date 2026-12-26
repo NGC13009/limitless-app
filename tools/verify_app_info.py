@@ -120,7 +120,10 @@ def main():
           == "https://limitless.net.cn/?p=4960"
           and "R.string.about_official_prefix" in about_java
           and "R.string.about_official_url" in about_java
-          and "new Intent(Intent.ACTION_VIEW, Uri.parse(url))" in about_java)
+          and "new Intent(Intent.ACTION_VIEW, Uri.parse(url))" in about_java
+          and about_java.find("R.string.about_components_title")
+          < about_java.find("R.string.about_official_prefix")
+          < about_java.find("R.string.app_copyright"))
 
     # --- 构建并签名的 APK ------------------------------------------------
     apk = current_apk(ROOT, version_name or "")

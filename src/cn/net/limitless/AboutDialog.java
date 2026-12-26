@@ -58,8 +58,7 @@ final class AboutDialog {
                         showComponents(activity);
                     }
                 });
-        content.append("\n\n")
-                .append(activity.getString(R.string.app_copyright)).append("\n")
+        content.append("\n")
                 .append(activity.getString(R.string.about_official_prefix));
         appendLink(content, activity.getString(R.string.about_official_url), linkColor,
                 new Runnable() {
@@ -70,7 +69,8 @@ final class AboutDialog {
                                 activity.getString(R.string.about_official_url));
                     }
                 });
-        content.append("\n");
+        content.append("\n\n")
+                .append(activity.getString(R.string.app_copyright)).append("\n");
         appendLink(content, activity.getString(R.string.app_url), linkColor,
                 new Runnable() {
                     @Override
